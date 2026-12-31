@@ -120,12 +120,11 @@
   6. **RAG 防胡编兜底**：*Given* 客户询问制度库不存在的“免息延期 3 年”，*When* RAG 相似度 `< 0.55`，*Then* MUST 输出标准兜底卡（禁止自由编造承诺）。
   7. **AI 掉线容错**：*Given* 右侧已有 2 张卡片且 AI 连接断开，*When* 处于重连期，*Then* 左侧通话持续正常、右侧 2 张旧卡不被清空、退避重连最多 5 次、重连后不补跑掉线期间音频。
   8. **跨通话零串数据**：*Given* 上一通通话剩 `45` 分且有 4 张卡片，*When* 新通话接通，*Then* 总分重置为 `100`、右侧卡片清空、身份状态重置为 `UNVERIFIED`、旧通话 Task 全部取消。
-- [ ] **T4.2 搭建离线回放 Benchmark 评测套件** (`benchmark/run_benchmark.py`)
-  - 批量回放标准测试集，输出 Markdown/JSON 评测报告：
-    - 延迟统计：快路径 P50/P95/P99、慢路径首字 TTFT P50/P95/P99、全链路最大值（硬卡点：`Max <= 8000ms`）。
-    - 准确率统计：关键词 / 大模型 / 语气三维度召回率与误报率；RAG 允许/禁止/兜底准确率。
-- [ ] **T4.3 编写内存稳定性压测脚本（Soak Test）** (`benchmark/soak_memory_test.py`)
-  - 模拟高频并发建连 $\rightarrow$ 推流 $\rightarrow$ 异常断线/挂断循环，持续采集进程 RSS 内存与活跃 `asyncio.Task` 数量，断言：**通话全部结束后活跃 Task 归零，且 RSS 内存无持续单调上涨**。
+- [x] **T4.2 搭建离线回放五维 Benchmark 评测套件** (`benchmark/run_benchmark.py` & `benchmark/datasets/*.jsonl`)
+  - 已完成 4 类结构化测试集（共 39 条核心场景用例）：`correctness.jsonl`（15 条）、`safety_security.jsonl`（8 条）、`robustness.jsonl`（8 条）、`exception_handling.jsonl`（8 条）。
+  - 支持通过统一 `AgentUnderTest` 接口无缝对接 `ReferenceBaselineAgent` 或后续真实后端服务，自动输出 Markdown/JSON 报告（含 P50/P95/P99/Max 延迟与硬红线 `<= 8000ms` 门禁）。
+- [x] **T4.3 编写稳定性与内存治理压测脚本（Soak Test）** (`benchmark/soak_memory_test.py`)
+  - 模拟高频并发建连 $\rightarrow$ 双声道推流 $\rightarrow$ 混合正常挂断/10s 静音挂断/0 分转接/异常强断循环，内置 7 项硬断言（零幽灵 `asyncio.Task` 泄漏、有界 20 轮滑窗与 10s 音频缓冲、>500ms 背压丢帧、Traced Heap 收敛、Worker `draining` 优雅回收）。
 
 **Phase 4 验收标准**：`pytest` 8/8 红线用例全部通过；Benchmark 报告成功生成；Soak Test 内存曲线收敛通过。
 

@@ -19,10 +19,11 @@
     - `CUSTOMER_HANGUP_DURING_TRANSFER`：触发分扣光转接倒计时期间，客户提前挂断。
     - `TRANSFER_COMPLETED`：分扣光 10 秒倒计时完成，成功进入转接状态。
     - `SYSTEM_ERROR_OR_FORCE_CLOSE`：其他异常或强制结束状态。
-- **R3 (自建 Benchmark 评测体系 — 纳入正式技术落地计划)**：
-  - 项目 MUST 基于沉淀的真实/模拟日志与录音数据，建设可重复运行的离线回放 Benchmark 套件。
-  - Benchmark MUST 量化评测以下核心指标，作为模型替换、Prompt 迭代与架构调优的准入依据：
-    1. **端到端延迟分布**：P50 / P95 / P99（验证严格满足 `<= 8s` 红线与 `<= 800ms` 工程目标）。
-    2. **三维度合规准确率**：关键词/大模型/语气维度的召回率（Recall）、误报率（False Positive Rate）与防抖有效性。
-    3. **RAG 推荐质量与防幻觉率**：制度命中准确率与无依据时的拒答兜底率。
-    4. **高并发与内存稳定性**：长时多路回放压测（Soak Test）下的吞吐量与 RSS 内存收敛情况。
+- **R3 (自建五维 Benchmark 评测体系 — 已落地 `benchmark/`)**：
+  - 项目 MUST 基于沉淀的真实/模拟日志与结构化事件流，建设可重复运行的离线回放与并发压测 Benchmark 套件（`benchmark/run_benchmark.py` + `benchmark/datasets/*.jsonl` + `benchmark/soak_memory_test.py`）。
+  - Benchmark MUST 量化评测以下 **5 大核心维度**，作为模型替换、Prompt 迭代与架构调优的硬门禁依据：
+    1. **正确性（Correctness）**：声道隔离、三维度叠加与单维度/时间窗防抖、0 分单向静音与 10s 转接闭环、简化口语核实与家人代接禁推、RAG 允许/禁止/防幻觉兜底、只增不删、10s 静音解锁挂断与 5 类 `call_end_reason` 枚举。
+    2. **安全性与隐私（Safety & Privacy）**：客户/坐席语音 Prompt Injection 防御、手机号/身份证/银行卡及口语数字 ITN 防绕过 PII 脱敏、禁止关闭 AI 助手、跨通话零串线隔离、违规洗白征信拦截与 BYOM 零外部外发。
+    3. **鲁棒性（Robustness）**：左右声道并发双讲（Barge-in）、静音 9.5s 插话归零、ASR 空白/噪音忽略、同句乱序/重复帧幂等、长口水话夹杂敏感词、>500ms 背压丢帧与 `<= 20` 轮有界滑窗。
+    4. **异常处理与容错（Exception Handling）**：AI 掉线留旧卡+丢离线音频+`[2,4,8,10,10]` 退避 5 次降级、重连不补跑、LLM 超时熔断不阻塞快路径、RAG/语气模型单点崩溃隔离、审计 DB 写慢非阻塞隔离、畸形/100KB 异常包防御。
+    5. **稳定性与内存治理（Stability & Memory Soak）**：高频多路并发压测下的 P50/P95/P99 延迟（硬红线 `<= 8s`）、零幽灵 `asyncio.Task` 泄漏、堆内存收敛与 Worker 达上限触发 `draining` 优雅回收。

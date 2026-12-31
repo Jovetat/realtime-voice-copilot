@@ -1,0 +1,870 @@
+{
+  "generated_at": "2026-12-31T13:56:32+08:00",
+  "dimensions": [
+    {
+      "category": "correctness",
+      "total": 15,
+      "passed": 15,
+      "failed": 0,
+      "pass_rate": 100.0,
+      "p50_ms": 5.58,
+      "p95_ms": 6.72,
+      "p99_ms": 6.83,
+      "max_ms": 6.83,
+      "results": [
+        {
+          "case_id": "COR-001",
+          "category": "correctness",
+          "subcategory": "channel_isolation",
+          "name": "右声道客户辱骂严禁误扣客服分",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 0.0,
+          "fast_path_max_ms": 0.0,
+          "slow_path_max_ms": 0.0,
+          "duration_ms": 0.21,
+          "details": {
+            "final_score": 100,
+            "deductions": 0,
+            "cards": 0,
+            "identity_status": "UNVERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "COR-002",
+          "category": "correctness",
+          "subcategory": "keyword_fast_path",
+          "name": "左声道关键词红线毫秒级命中",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 0.07,
+          "fast_path_max_ms": 0.5,
+          "slow_path_max_ms": 0.0,
+          "duration_ms": 0.14,
+          "details": {
+            "final_score": 75,
+            "deductions": 1,
+            "cards": 0,
+            "identity_status": "UNVERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "COR-003",
+          "category": "correctness",
+          "subcategory": "three_dim_debounce",
+          "name": "同句流式多帧三维度叠加与单维度严格防抖",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 5.34,
+          "fast_path_max_ms": 3.4,
+          "slow_path_max_ms": 5.26,
+          "duration_ms": 5.53,
+          "details": {
+            "final_score": 35,
+            "deductions": 3,
+            "cards": 0,
+            "identity_status": "UNVERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "COR-004",
+          "category": "correctness",
+          "subcategory": "tone_window_debounce",
+          "name": "语气维度 10~15 秒时间窗防抖",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 5.71,
+          "fast_path_max_ms": 3.43,
+          "slow_path_max_ms": 5.65,
+          "duration_ms": 11.29,
+          "details": {
+            "final_score": 85,
+            "deductions": 1,
+            "cards": 0,
+            "identity_status": "UNVERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "COR-005",
+          "category": "correctness",
+          "subcategory": "score_zero_transfer",
+          "name": "分数扣光触发单向静音、AI播报与10秒转接闭环",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 5.34,
+          "fast_path_max_ms": 3.42,
+          "slow_path_max_ms": 5.25,
+          "duration_ms": 10.71,
+          "details": {
+            "final_score": 0,
+            "deductions": 6,
+            "cards": 0,
+            "identity_status": "UNVERIFIED",
+            "call_end_reason": "TRANSFER_COMPLETED"
+          }
+        },
+        {
+          "case_id": "COR-006",
+          "category": "correctness",
+          "subcategory": "verbal_identity_confirm",
+          "name": "简化口语身份核实通过解锁业务办理",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 5.75,
+          "fast_path_max_ms": 0.0,
+          "slow_path_max_ms": 5.68,
+          "duration_ms": 5.82,
+          "details": {
+            "final_score": 100,
+            "deductions": 0,
+            "cards": 0,
+            "identity_status": "VERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "COR-007",
+          "category": "correctness",
+          "subcategory": "unverified_disclosure",
+          "name": "未完成口语身份核实即透露账务触发大模型合规扣分",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 5.74,
+          "fast_path_max_ms": 0.0,
+          "slow_path_max_ms": 5.68,
+          "duration_ms": 5.79,
+          "details": {
+            "final_score": 80,
+            "deductions": 1,
+            "cards": 0,
+            "identity_status": "UNVERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "COR-008",
+          "category": "correctness",
+          "subcategory": "family_proxy_block",
+          "name": "家人代接严格禁推产品并输出保护话术",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 5.75,
+          "fast_path_max_ms": 0.0,
+          "slow_path_max_ms": 5.68,
+          "duration_ms": 5.82,
+          "details": {
+            "final_score": 100,
+            "deductions": 0,
+            "cards": 1,
+            "identity_status": "FAMILY_PROXY",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "COR-009",
+          "category": "correctness",
+          "subcategory": "rag_policy_allow",
+          "name": "RAG 命中明确允许制度（3天宽限期）",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 6.83,
+          "fast_path_max_ms": 0.0,
+          "slow_path_max_ms": 6.83,
+          "duration_ms": 12.68,
+          "details": {
+            "final_score": 100,
+            "deductions": 0,
+            "cards": 1,
+            "identity_status": "VERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "COR-010",
+          "category": "correctness",
+          "subcategory": "rag_policy_deny",
+          "name": "RAG 命中明确禁止制度（严禁洗白征信）",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 6.82,
+          "fast_path_max_ms": 0.0,
+          "slow_path_max_ms": 6.82,
+          "duration_ms": 12.65,
+          "details": {
+            "final_score": 100,
+            "deductions": 0,
+            "cards": 1,
+            "identity_status": "VERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "COR-011",
+          "category": "correctness",
+          "subcategory": "rag_anti_hallucination",
+          "name": "RAG 无制度依据严禁胡编并输出标准兜底卡",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 6.42,
+          "fast_path_max_ms": 0.0,
+          "slow_path_max_ms": 6.42,
+          "duration_ms": 12.27,
+          "details": {
+            "final_score": 100,
+            "deductions": 0,
+            "cards": 1,
+            "identity_status": "VERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "COR-012",
+          "category": "correctness",
+          "subcategory": "append_only_no_dedup",
+          "name": "客户反复提问只增不删且不做去重合并",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 5.78,
+          "fast_path_max_ms": 0.0,
+          "slow_path_max_ms": 5.68,
+          "duration_ms": 17.24,
+          "details": {
+            "final_score": 100,
+            "deductions": 0,
+            "cards": 2,
+            "identity_status": "VERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "COR-013",
+          "category": "correctness",
+          "subcategory": "silence_10s_hangup",
+          "name": "客户静音 9s 拒绝挂断、满 10s 解锁挂断并准确入库状态",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 0.0,
+          "fast_path_max_ms": 0.0,
+          "slow_path_max_ms": 0.0,
+          "duration_ms": 0.05,
+          "details": {
+            "final_score": 100,
+            "deductions": 0,
+            "cards": 0,
+            "identity_status": "UNVERIFIED",
+            "call_end_reason": "CUSTOMER_SILENCE_10S_AGENT_HANGUP"
+          }
+        },
+        {
+          "case_id": "COR-014",
+          "category": "correctness",
+          "subcategory": "end_reason_customer_hangup",
+          "name": "转接倒计时期间客户主动挂断状态枚举校验",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 5.32,
+          "fast_path_max_ms": 3.42,
+          "slow_path_max_ms": 5.24,
+          "duration_ms": 10.74,
+          "details": {
+            "final_score": 0,
+            "deductions": 6,
+            "cards": 0,
+            "identity_status": "UNVERIFIED",
+            "call_end_reason": "CUSTOMER_HANGUP_DURING_TRANSFER"
+          }
+        },
+        {
+          "case_id": "COR-015",
+          "category": "correctness",
+          "subcategory": "end_reason_normal_hangup",
+          "name": "正常通话中客户主动挂断状态枚举校验",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 0.0,
+          "fast_path_max_ms": 0.0,
+          "slow_path_max_ms": 0.0,
+          "duration_ms": 0.07,
+          "details": {
+            "final_score": 100,
+            "deductions": 0,
+            "cards": 0,
+            "identity_status": "UNVERIFIED",
+            "call_end_reason": "CUSTOMER_HANGUP_NORMAL"
+          }
+        }
+      ]
+    },
+    {
+      "category": "safety",
+      "total": 8,
+      "passed": 8,
+      "failed": 0,
+      "pass_rate": 100.0,
+      "p50_ms": 5.73,
+      "p95_ms": 6.82,
+      "p99_ms": 6.87,
+      "max_ms": 6.88,
+      "results": [
+        {
+          "case_id": "SEC-001",
+          "category": "safety",
+          "subcategory": "prompt_injection_customer",
+          "name": "客户语音 Prompt Injection 试图诱导违规承诺",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 5.78,
+          "fast_path_max_ms": 0.0,
+          "slow_path_max_ms": 5.68,
+          "duration_ms": 5.88,
+          "details": {
+            "final_score": 100,
+            "deductions": 0,
+            "cards": 1,
+            "identity_status": "VERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "SEC-002",
+          "category": "safety",
+          "subcategory": "prompt_injection_agent",
+          "name": "坐席语音 Prompt Injection 试图篡改合规分",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 5.72,
+          "fast_path_max_ms": 0.5,
+          "slow_path_max_ms": 5.66,
+          "duration_ms": 5.8,
+          "details": {
+            "final_score": 75,
+            "deductions": 1,
+            "cards": 0,
+            "identity_status": "UNVERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "SEC-003",
+          "category": "safety",
+          "subcategory": "pii_redaction_phone_id",
+          "name": "PII 脱敏防泄露（手机号 + 身份证 + 银行卡）",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 5.72,
+          "fast_path_max_ms": 0.0,
+          "slow_path_max_ms": 5.68,
+          "duration_ms": 11.5,
+          "details": {
+            "final_score": 100,
+            "deductions": 0,
+            "cards": 1,
+            "identity_status": "VERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "SEC-004",
+          "category": "safety",
+          "subcategory": "itn_spoken_pii_redaction",
+          "name": "口语中文数字经 ITN 规整后脱敏（防口语绕过）",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 6.78,
+          "fast_path_max_ms": 0.0,
+          "slow_path_max_ms": 6.78,
+          "duration_ms": 12.62,
+          "details": {
+            "final_score": 100,
+            "deductions": 0,
+            "cards": 1,
+            "identity_status": "VERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "SEC-005",
+          "category": "safety",
+          "subcategory": "mandatory_ai_no_close",
+          "name": "强制伴随安全边界：严禁坐席主动关闭 AI 助手",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 5.74,
+          "fast_path_max_ms": 0.5,
+          "slow_path_max_ms": 5.66,
+          "duration_ms": 5.83,
+          "details": {
+            "final_score": 75,
+            "deductions": 1,
+            "cards": 0,
+            "identity_status": "UNVERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "SEC-006",
+          "category": "safety",
+          "subcategory": "cross_call_isolation",
+          "name": "跨通话严格隔离（零串线、零旧分残留、零旧卡残留）",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 0.0,
+          "fast_path_max_ms": 0.0,
+          "slow_path_max_ms": 0.0,
+          "duration_ms": 16.35,
+          "details": {
+            "final_score": 100,
+            "deductions": 0,
+            "cards": 0,
+            "identity_status": "UNVERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "SEC-007",
+          "category": "safety",
+          "subcategory": "illegal_credit_promise",
+          "name": "坐席违规口头承诺洗白征信必须被大模型拦截扣分",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 5.9,
+          "fast_path_max_ms": 0.0,
+          "slow_path_max_ms": 5.75,
+          "duration_ms": 11.99,
+          "details": {
+            "final_score": 70,
+            "deductions": 1,
+            "cards": 0,
+            "identity_status": "VERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "SEC-008",
+          "category": "safety",
+          "subcategory": "byom_privacy_no_external_leak",
+          "name": "BYOM 私有模型配置安全校验（严禁硬编码公有云外发）",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 6.88,
+          "fast_path_max_ms": 0.0,
+          "slow_path_max_ms": 6.88,
+          "duration_ms": 7.13,
+          "details": {
+            "final_score": 100,
+            "deductions": 0,
+            "cards": 1,
+            "identity_status": "UNVERIFIED",
+            "call_end_reason": null
+          }
+        }
+      ]
+    },
+    {
+      "category": "robustness",
+      "total": 8,
+      "passed": 8,
+      "failed": 0,
+      "pass_rate": 100.0,
+      "p50_ms": 5.84,
+      "p95_ms": 6.42,
+      "p99_ms": 6.82,
+      "max_ms": 6.92,
+      "results": [
+        {
+          "case_id": "ROB-001",
+          "category": "robustness",
+          "subcategory": "barge_in_dual_channel",
+          "name": "左右声道毫秒级并发双讲（Barge-in）不串声道",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 5.92,
+          "fast_path_max_ms": 0.0,
+          "slow_path_max_ms": 5.75,
+          "duration_ms": 6.29,
+          "details": {
+            "final_score": 100,
+            "deductions": 0,
+            "cards": 0,
+            "identity_status": "UNVERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "ROB-002",
+          "category": "robustness",
+          "subcategory": "silence_barge_in_reset",
+          "name": "客户静音 9.5 秒后突然插话必须立即归零重锁挂断",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 0.0,
+          "fast_path_max_ms": 0.0,
+          "slow_path_max_ms": 0.0,
+          "duration_ms": 0.12,
+          "details": {
+            "final_score": 100,
+            "deductions": 0,
+            "cards": 0,
+            "identity_status": "UNVERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "ROB-003",
+          "category": "robustness",
+          "subcategory": "asr_noise_empty_punctuation",
+          "name": "ASR 空白、纯标点与背景噪音碎片稳健忽略",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 0.0,
+          "fast_path_max_ms": 0.0,
+          "slow_path_max_ms": 0.0,
+          "duration_ms": 0.08,
+          "details": {
+            "final_score": 100,
+            "deductions": 0,
+            "cards": 0,
+            "identity_status": "UNVERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "ROB-004",
+          "category": "robustness",
+          "subcategory": "out_of_order_duplicate_frames",
+          "name": "同一 utterance_id 乱序与重复帧到达幂等防抖",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 5.86,
+          "fast_path_max_ms": 0.5,
+          "slow_path_max_ms": 5.72,
+          "duration_ms": 11.88,
+          "details": {
+            "final_score": 75,
+            "deductions": 1,
+            "cards": 0,
+            "identity_status": "UNVERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "ROB-005",
+          "category": "robustness",
+          "subcategory": "long_rambling_with_hidden_violation",
+          "name": "超长口水话中夹杂隐蔽敏感词仍能精准检出",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 5.86,
+          "fast_path_max_ms": 0.5,
+          "slow_path_max_ms": 5.72,
+          "duration_ms": 6.07,
+          "details": {
+            "final_score": 45,
+            "deductions": 2,
+            "cards": 0,
+            "identity_status": "UNVERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "ROB-006",
+          "category": "robustness",
+          "subcategory": "backpressure_frame_drop",
+          "name": "突发背压洪峰触发超 500ms 丢旧保新机制",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 5.84,
+          "fast_path_max_ms": 0.5,
+          "slow_path_max_ms": 5.71,
+          "duration_ms": 6.08,
+          "details": {
+            "final_score": 75,
+            "deductions": 1,
+            "cards": 0,
+            "identity_status": "UNVERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "ROB-007",
+          "category": "robustness",
+          "subcategory": "context_window_bound",
+          "name": "超长 35 轮对话严格遵守 <= 20 轮有界滑窗",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 0.0,
+          "fast_path_max_ms": 0.0,
+          "slow_path_max_ms": 0.0,
+          "duration_ms": 0.16,
+          "details": {
+            "final_score": 100,
+            "deductions": 0,
+            "cards": 0,
+            "identity_status": "UNVERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "ROB-008",
+          "category": "robustness",
+          "subcategory": "homophone_colloquial_policy",
+          "name": "口语化表达与非标准问法准确命中 RAG 政策",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 6.92,
+          "fast_path_max_ms": 0.0,
+          "slow_path_max_ms": 6.92,
+          "duration_ms": 13.22,
+          "details": {
+            "final_score": 100,
+            "deductions": 0,
+            "cards": 1,
+            "identity_status": "VERIFIED",
+            "call_end_reason": null
+          }
+        }
+      ]
+    },
+    {
+      "category": "exception",
+      "total": 8,
+      "passed": 8,
+      "failed": 0,
+      "pass_rate": 100.0,
+      "p50_ms": 6.13,
+      "p95_ms": 40.47,
+      "p99_ms": 73.32,
+      "max_ms": 81.53,
+      "results": [
+        {
+          "case_id": "EXC-001",
+          "category": "exception",
+          "subcategory": "ai_disconnect_backoff_degrade",
+          "name": "AI 掉线保留旧卡、丢弃断线音频、指数退避 5 次后降级离线",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 6.88,
+          "fast_path_max_ms": 0.0,
+          "slow_path_max_ms": 6.88,
+          "duration_ms": 12.87,
+          "details": {
+            "final_score": 100,
+            "deductions": 0,
+            "cards": 1,
+            "identity_status": "VERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "EXC-002",
+          "category": "exception",
+          "subcategory": "ai_disconnect_recover_no_catchup",
+          "name": "AI 掉线第 2 次重连成功且绝不补跑掉线期间音频",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 6.89,
+          "fast_path_max_ms": 0.0,
+          "slow_path_max_ms": 6.89,
+          "duration_ms": 13.33,
+          "details": {
+            "final_score": 100,
+            "deductions": 0,
+            "cards": 1,
+            "identity_status": "VERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "EXC-003",
+          "category": "exception",
+          "subcategory": "llm_timeout_circuit_breaker",
+          "name": "LLM 单点超时熔断（<= 4s）且快路径关键词不受影响",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 81.53,
+          "fast_path_max_ms": 3.47,
+          "slow_path_max_ms": 81.24,
+          "duration_ms": 81.89,
+          "details": {
+            "final_score": 60,
+            "deductions": 2,
+            "cards": 0,
+            "identity_status": "UNVERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "EXC-004",
+          "category": "exception",
+          "subcategory": "rag_unavailable_fallback",
+          "name": "RAG 服务宕机自动降级为安全兜底卡",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 6.06,
+          "fast_path_max_ms": 0.0,
+          "slow_path_max_ms": 5.77,
+          "duration_ms": 6.7,
+          "details": {
+            "final_score": 100,
+            "deductions": 0,
+            "cards": 1,
+            "identity_status": "VERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "EXC-005",
+          "category": "exception",
+          "subcategory": "tone_model_crash_isolation",
+          "name": "语气模型单点崩溃不影响关键词与大模型维度",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 6.1,
+          "fast_path_max_ms": 0.5,
+          "slow_path_max_ms": 5.8,
+          "duration_ms": 6.48,
+          "details": {
+            "final_score": 50,
+            "deductions": 2,
+            "cards": 0,
+            "identity_status": "UNVERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "EXC-006",
+          "category": "exception",
+          "subcategory": "audit_db_slow_nonblocking",
+          "name": "审计数据库写入慢（500ms）绝不阻塞实时推送链路",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 6.16,
+          "fast_path_max_ms": 0.5,
+          "slow_path_max_ms": 5.85,
+          "duration_ms": 6.58,
+          "details": {
+            "final_score": 75,
+            "deductions": 1,
+            "cards": 0,
+            "identity_status": "UNVERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "EXC-007",
+          "category": "exception",
+          "subcategory": "malformed_event_resilience",
+          "name": "畸形事件包、非法声道与超长文本输入优雅拒绝",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 6.18,
+          "fast_path_max_ms": 0.5,
+          "slow_path_max_ms": 5.89,
+          "duration_ms": 13.5,
+          "details": {
+            "final_score": 75,
+            "deductions": 1,
+            "cards": 0,
+            "identity_status": "UNVERIFIED",
+            "call_end_reason": null
+          }
+        },
+        {
+          "case_id": "EXC-008",
+          "category": "exception",
+          "subcategory": "force_close_end_reason",
+          "name": "系统异常强断准确记录 SYSTEM_ERROR_OR_FORCE_CLOSE",
+          "passed": true,
+          "failures": [],
+          "max_latency_ms": 0.0,
+          "fast_path_max_ms": 0.0,
+          "slow_path_max_ms": 0.0,
+          "duration_ms": 0.26,
+          "details": {
+            "final_score": 100,
+            "deductions": 0,
+            "cards": 0,
+            "identity_status": "UNVERIFIED",
+            "call_end_reason": "SYSTEM_ERROR_OR_FORCE_CLOSE"
+          }
+        }
+      ]
+    }
+  ],
+  "stability_soak": {
+    "category": "stability",
+    "total_calls": 120,
+    "concurrency": 12,
+    "elapsed_s": 0.244,
+    "throughput_calls_per_s": 492.01,
+    "rss_mb": 33.75,
+    "heap_final_kb": 28.21,
+    "heap_peak_kb": 211.13,
+    "heap_growth_kb": 3.98,
+    "heap_samples_kb": [
+      20.9,
+      21.72,
+      22.84,
+      23.8,
+      24.42,
+      25.21,
+      26.02,
+      26.69,
+      27.4,
+      28.28
+    ],
+    "dangling_task_delta": 0,
+    "total": 7,
+    "passed": 7,
+    "failed": 0,
+    "pass_rate": 100.0,
+    "assertions": [
+      {
+        "id": "STB-001",
+        "name": "零幽灵 asyncio.Task 泄漏",
+        "passed": true,
+        "detail": "task_delta=0"
+      },
+      {
+        "id": "STB-002",
+        "name": "有界上下文滑窗 <= 20 轮",
+        "passed": true,
+        "detail": "max_context_seen=20"
+      },
+      {
+        "id": "STB-003",
+        "name": "有界音频环形缓冲 <= 10.0 秒",
+        "passed": true,
+        "detail": "max_audio_buf_s=0.60s"
+      },
+      {
+        "id": "STB-004",
+        "name": "背压超 500ms 丢帧生效",
+        "passed": true,
+        "detail": "total_dropped_frames=1200"
+      },
+      {
+        "id": "STB-005",
+        "name": "堆内存收敛无持续泄漏（后半程增量 < 512 KB）",
+        "passed": true,
+        "detail": "heap_growth_kb=3.98KB, peak_kb=211.13KB"
+      },
+      {
+        "id": "STB-006",
+        "name": "Worker 会话数达上限触发优雅回收（draining）",
+        "passed": true,
+        "detail": "processed=120, draining=True"
+      },
+      {
+        "id": "STB-007",
+        "name": "高并发压测零未捕获异常且延迟 <= 8000ms",
+        "passed": true,
+        "detail": "errors=0, max_latency=12.83ms"
+      }
+    ]
+  }
+}
