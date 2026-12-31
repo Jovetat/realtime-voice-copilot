@@ -1,4 +1,4 @@
-"""Zero-dependency Asyncio HTTP + RFC 6455 WebSocket server for Realtime Voice Copilot MVP."""
+"""Zero-dependency Asyncio HTTP + RFC 6455 WebSocket server with session.resume & log-to-benchmark API."""
 
 from __future__ import annotations
 
@@ -7,11 +7,12 @@ import base64
 import hashlib
 import json
 import struct
-from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 from typing import Any
 
 from .config import PROJECT_ROOT, SETTINGS, Settings
 from .engine.call_session import CallSessionEngine, MockAssets
+from .runtime.logger import StructuredLogger
 from .runtime.memory_guard import MemoryGuard
 from .storage.audio_store import LocalAudioStore
 from .storage.audit_writer import AsyncAuditWriter
@@ -54,6 +55,41 @@ async def _ws_read_frame(reader: asyncio.StreamReader) -> tuple[int, bytes] | No
     return opcode, data
 
 
+def audit_record_to_benchmark_case(audit: dict[str, Any]) -> dict[str, Any]:
+    """Convert a persisted SQLite call audit record into a replayable Benchmark JSONL case."""
+    call = audit["call"]
+    call_id = call["call_id"]
+    events: list[dict[str, Any]] = [
+        {"t_ms": 100, "type": "call.start", "call_id": f"replay-{call_id}", "customer_id": call["customer_id"]}
+    ]
+    base_ts = audit["asr_utterances"][0]["timestamp_ms"] if audit["asr_utterances"] else 0
+    for idx, u in enumerate(audit["asr_utterances"]):
+        rel_ms = max(200, int(u["timestamp_ms"] - base_ts) + 200) if base_ts else (idx + 1) * 400
+        events.append(
+            {
+                "t_ms": rel_ms,
+                "type": "asr",
+                "utterance_id": u["utterance_id"],
+                "channel": u["channel"],
+                "is_final": bool(u["is_final"]),
+                "text": u["text"],
+            }
+        )
+    return {
+        "case_id": f"LOG-{call_id}",
+        "category": "badcase_from_log",
+        "subcategory": call.get("call_end_reason") or "recorded_session",
+        "name": f"线上/日志沉淀回放用例 ({call_id})",
+        "description": "由 SQLite 审计库自动导出的真实通话回放样本，可按需修改 expected 作为回归 Bad Case。",
+        "events": events,
+        "expected": {
+            "final_score": call["final_score"],
+            "identity_status": call["identity_status"],
+            "max_latency_ms": 8000,
+        },
+    }
+
+
 class CopilotServer:
     def __init__(self, settings: Settings = SETTINGS) -> None:
         self.settings = settings
@@ -61,6 +97,9 @@ class CopilotServer:
         self.audit = AsyncAuditWriter(settings.db_path)
         self.audio_store = LocalAudioStore(settings.audio_dir)
         self.memory_guard = MemoryGuard(settings.max_calls_per_worker)
+        self.logger = StructuredLogger(settings.log_dir)
+        # Active call sessions indexed by call_id so WS reconnect resumes seamlessly
+        self._sessions: dict[str, CallSessionEngine] = {}
         self._server: asyncio.AbstractServer | None = None
 
     async def start(self) -> None:
@@ -69,14 +108,23 @@ class CopilotServer:
             self._handle_connection, self.settings.host, self.settings.port
         )
         addrs = ", ".join(str(sock.getsockname()) for sock in (self._server.sockets or []))
+        self.logger.log("server.started", stage="server", data={"addrs": addrs})
         print(f"[Realtime Voice Copilot] Server listening on http://{self.settings.host}:{self.settings.port} ({addrs})")
-        print(f"[Realtime Voice Copilot] Audit SQLite DB: {self.settings.db_path}")
+        print(f"[Realtime Voice Copilot] Audit SQLite DB : {self.settings.db_path}")
+        print(f"[Realtime Voice Copilot] Structured Logs : {self.settings.log_dir}")
         print(
-            "[Realtime Voice Copilot] LLM Mode: "
+            "[Realtime Voice Copilot] LLM Mode        : "
             + (f"BYOM OpenAI-Compatible ({self.settings.llm_base_url})" if self.settings.llm_base_url else "Zero-Key Local Fallback")
+        )
+        print(
+            "[Realtime Voice Copilot] ASR Mode        : "
+            + (f"Plug-in ASR API ({self.settings.asr_api_url})" if self.settings.asr_api_url else "Mock / WS Text Input (Ready for ASR API)")
         )
 
     async def stop(self) -> None:
+        for sess in list(self._sessions.values()):
+            await sess.cancel_all_tasks()
+        self._sessions.clear()
         if self._server:
             self._server.close()
             await self._server.wait_closed()
@@ -96,7 +144,9 @@ class CopilotServer:
             writer.close()
             return
         method, full_path = lines[0].split(" ")[:2]
-        path = full_path.split("?", 1)[0]
+        parsed = urlparse(full_path)
+        path = parsed.path
+        query = parse_qs(parsed.query)
         headers: dict[str, str] = {}
         for line in lines[1:]:
             if ":" in line:
@@ -104,7 +154,8 @@ class CopilotServer:
                 headers[k.strip().lower()] = v.strip()
 
         if headers.get("upgrade", "").lower() == "websocket" and path == "/ws/call":
-            await self._handle_websocket(reader, writer, headers)
+            resume_call_id = query.get("call_id", [None])[0]
+            await self._handle_websocket(reader, writer, headers, resume_call_id)
             return
 
         await self._handle_http(method, path, writer)
@@ -121,6 +172,7 @@ class CopilotServer:
                     "status": "ok",
                     "llm_mode": "byom_remote" if self.settings.llm_base_url else "local_fallback",
                     "llm_model": self.settings.llm_model,
+                    "asr_mode": "plugin_remote" if self.settings.asr_api_url else "mock_or_ws_text",
                     "active_calls": self.memory_guard.active_calls,
                     "total_calls": self.memory_guard.total_calls_processed,
                     "draining": self.memory_guard.draining,
@@ -129,21 +181,9 @@ class CopilotServer:
             elif method == "GET" and path == "/api/scenarios":
                 payload = {
                     "scenarios": [
-                        {
-                            "id": "scenario_a_conversion",
-                            "name": "剧本 A：正常高转化（口语核实 → 宽限期允许 → 安心 6 期 → 10s 静音挂断）",
-                            "customer_id": "CUST-1001",
-                        },
-                        {
-                            "id": "scenario_b_policy_boundary",
-                            "name": "剧本 B：制度边界与容错（洗白征信禁止 → 3年免息兜底 → AI掉线重连）",
-                            "customer_id": "CUST-1002",
-                        },
-                        {
-                            "id": "scenario_c_violation_transfer",
-                            "name": "剧本 C：三维度叠加违规（分扣光 → 单向静音 + AI播报 + 10s 转接）",
-                            "customer_id": "CUST-1003",
-                        },
+                        {"id": "scenario_a_conversion", "name": "剧本 A：正常高转化", "customer_id": "CUST-1001"},
+                        {"id": "scenario_b_policy_boundary", "name": "剧本 B：制度边界与掉线容错", "customer_id": "CUST-1002"},
+                        {"id": "scenario_c_violation_transfer", "name": "剧本 C：三维度扣光 → 10s 转接", "customer_id": "CUST-1003"},
                     ],
                     "crm_profiles": self.assets.crm_profiles,
                 }
@@ -152,6 +192,15 @@ class CopilotServer:
                 await self.audit.flush(timeout_s=0.5)
                 calls = list_recent_calls(self.settings.db_path)
                 await self._send_http(writer, 200, "application/json; charset=utf-8", json.dumps({"calls": calls}, ensure_ascii=False).encode("utf-8"))
+            elif method == "GET" and path.startswith("/api/calls/") and path.endswith("/export-benchmark"):
+                call_id = path[len("/api/calls/") : -len("/export-benchmark")]
+                await self.audit.flush(timeout_s=0.5)
+                data = fetch_call_audit(self.settings.db_path, call_id)
+                if data is None:
+                    await self._send_http(writer, 404, "application/json; charset=utf-8", b'{"error":"not_found"}')
+                else:
+                    case = audit_record_to_benchmark_case(data)
+                    await self._send_http(writer, 200, "application/json; charset=utf-8", json.dumps(case, ensure_ascii=False).encode("utf-8"))
             elif method == "GET" and path.startswith("/api/calls/"):
                 call_id = path.split("/api/calls/", 1)[1]
                 await self.audit.flush(timeout_s=0.5)
@@ -160,6 +209,17 @@ class CopilotServer:
                     await self._send_http(writer, 404, "application/json; charset=utf-8", b'{"error":"not_found"}')
                 else:
                     await self._send_http(writer, 200, "application/json; charset=utf-8", json.dumps(data, ensure_ascii=False).encode("utf-8"))
+            elif method == "GET" and path == "/api/logs/recent":
+                log_files = sorted(self.settings.log_dir.glob("copilot_*.jsonl"))
+                entries: list[dict[str, Any]] = []
+                if log_files:
+                    lines = log_files[-1].read_text(encoding="utf-8").splitlines()[-100:]
+                    for ln in lines:
+                        try:
+                            entries.append(json.loads(ln))
+                        except Exception:
+                            continue
+                await self._send_http(writer, 200, "application/json; charset=utf-8", json.dumps({"logs": entries}, ensure_ascii=False).encode("utf-8"))
             elif method == "GET" and path == "/metrics":
                 metrics = self.memory_guard.render_prometheus_metrics().encode("utf-8")
                 await self._send_http(writer, 200, "text/plain; version=0.0.4; charset=utf-8", metrics)
@@ -187,6 +247,7 @@ class CopilotServer:
         reader: asyncio.StreamReader,
         writer: asyncio.StreamWriter,
         headers: dict[str, str],
+        resume_call_id: str | None = None,
     ) -> None:
         ws_key = headers.get("sec-websocket-key", "")
         accept = base64.b64encode(hashlib.sha1((ws_key + WS_GUID).encode("utf-8")).digest()).decode("utf-8")
@@ -212,17 +273,27 @@ class CopilotServer:
                 except Exception:
                     pass
 
-        session = CallSessionEngine(
-            settings=self.settings,
-            assets=self.assets,
-            audit_writer=self.audit,
-            audio_store=self.audio_store,
-            memory_guard=self.memory_guard,
-            emit=emit,
-        )
+        # Resume existing active call session on network reconnect (preserves score & cards!)
+        existing = self._sessions.get(resume_call_id) if resume_call_id else None
+        if existing and existing.call_active:
+            session = existing
+            session.bind_emit(emit)
+            self.logger.log("ws.session_resumed", call_id=session.call_id, stage="resilience")
+            await emit(session.get_resume_snapshot())
+        else:
+            session = CallSessionEngine(
+                settings=self.settings,
+                assets=self.assets,
+                audit_writer=self.audit,
+                audio_store=self.audio_store,
+                memory_guard=self.memory_guard,
+                emit=emit,
+                logger=self.logger,
+            )
+            await session.start_call()
+            self._sessions[session.call_id] = session
 
         try:
-            await session.start_call()
             while True:
                 frame = await _ws_read_frame(reader)
                 if frame is None:
@@ -240,11 +311,15 @@ class CopilotServer:
                         msg = json.loads(data.decode("utf-8"))
                     except json.JSONDecodeError:
                         continue
+                    old_id = session.call_id
                     await session.handle_client_message(msg)
+                    if session.call_id != old_id:
+                        self._sessions.pop(old_id, None)
+                        self._sessions[session.call_id] = session
         finally:
-            if session.call_active:
-                await session._end_call("SYSTEM_ERROR_OR_FORCE_CLOSE")
-            await session.cancel_all_tasks()
+            # Keep active session alive briefly for reconnect resume; prune ended sessions
+            if not session.call_active:
+                self._sessions.pop(session.call_id, None)
             writer.close()
 
 

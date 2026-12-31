@@ -672,7 +672,8 @@
 
     function connectWs() {
       const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-      ws = new WebSocket(`${proto}//${location.host}/ws/call`);
+      const qs = currentCallId ? `?call_id=${encodeURIComponent(currentCallId)}` : '';
+      ws = new WebSocket(`${proto}//${location.host}/ws/call${qs}`);
       $('wsBadge').className = 'pill warn';
       $('wsBadge').textContent = 'WS 连接中...';
 
@@ -792,6 +793,14 @@
       switch (msg.type) {
         case 'call.started':
           resetWorkbenchUI(msg);
+          break;
+        case 'call.resumed':
+          // Network reconnect resume: keep existing score, cards, and context intact
+          currentCallId = msg.call_id;
+          $('callIdLabel').textContent = `Call: ${msg.call_id}`;
+          $('aiStatusText').textContent = 'AI 助手重连成功 · 原通话状态已无缝恢复';
+          updateScoreUI(msg.score ?? 100);
+          updateCrmUI(msg.crm, msg.identity_status);
           break;
         case 'asr.update':
           appendAsr(msg);

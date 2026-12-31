@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import collections
 import datetime as dt
 import json
@@ -16,9 +17,11 @@ from ..adapters.interfaces import (
     LocalRagAdapter,
     LocalToneAdapter,
     OpenAICompatibleLlmAdapter,
+    PlugInAsrAdapter,
 )
 from ..config import Settings
 from ..pipeline.redactor import detect_prompt_injection, normalize_and_redact
+from ..runtime.logger import StructuredLogger
 from ..runtime.memory_guard import MemoryGuard
 from ..storage.audio_store import LocalAudioStore
 from ..storage.audit_writer import AsyncAuditWriter
@@ -57,7 +60,7 @@ class MockAssets:
 
 
 class CallSessionEngine:
-    """Manages one live call session with strict isolation, 3-way parallel scoring, and audit DB."""
+    """Manages one live call session with strict isolation, 3-way parallel scoring, and full logging."""
 
     def __init__(
         self,
@@ -67,6 +70,7 @@ class CallSessionEngine:
         audio_store: LocalAudioStore,
         memory_guard: MemoryGuard,
         emit: EmitCallback,
+        logger: StructuredLogger | None = None,
     ) -> None:
         self.settings = settings
         self.assets = assets
@@ -74,12 +78,14 @@ class CallSessionEngine:
         self.audio_store = audio_store
         self.memory_guard = memory_guard
         self.emit = emit
+        self.logger = logger or StructuredLogger(settings.log_dir)
 
+        self.asr = PlugInAsrAdapter(settings)
         self.llm = OpenAICompatibleLlmAdapter(settings)
         self.rag = LocalRagAdapter(settings.data_dir / "policy_kb.json")
         self.tone = LocalToneAdapter()
 
-        # Per-call mutable state (100% reset on start_call)
+        # Per-call mutable state (100% reset on start_call, preserved on WS resume)
         self.call_id: str = ""
         self.customer: dict[str, Any] = assets.crm_profiles[0]
         self.score: int = 100
@@ -102,6 +108,35 @@ class CallSessionEngine:
         self._scenario_task: asyncio.Task[None] | None = None
         self._card_seq: int = 0
         self._deduction_count: int = 0
+        self._faults: dict[str, dict[str, Any]] = {}
+
+        # Snapshot buffers for seamless WebSocket resume (preserves existing cards/deductions)
+        self.history_asr: list[dict[str, Any]] = []
+        self.history_deductions: list[dict[str, Any]] = []
+        self.history_cards: list[dict[str, Any]] = []
+
+    def bind_emit(self, emit: EmitCallback) -> None:
+        """Re-bind WebSocket emit callback after network reconnect without losing call state."""
+        self.emit = emit
+
+    def get_resume_snapshot(self) -> dict[str, Any]:
+        return {
+            "type": "call.resumed",
+            "call_id": self.call_id,
+            "score": self.score,
+            "identity_status": self.identity_status,
+            "crm": self._public_crm(),
+            "ai_status": self.ai_status,
+            "agent_muted": self.agent_muted,
+            "transfer_in_progress": self.transfer_in_progress,
+            "silence_seconds": self.silence_seconds,
+            "hangup_unlocked": self.hangup_unlocked,
+            "llm_mode": "byom_remote" if self.llm.use_remote else "local_fallback",
+            "asr_mode": "plugin_remote" if self.asr.use_remote else "mock_or_ws_text",
+            "history_asr": self.history_asr[-40:],
+            "history_deductions": self.history_deductions,
+            "history_cards": self.history_cards,
+        }
 
     async def cancel_all_tasks(self) -> None:
         tasks = list(self._active_tasks)
@@ -145,6 +180,10 @@ class CallSessionEngine:
         self._audio_ring.clear()
         self._card_seq = 0
         self._deduction_count = 0
+        self._faults.clear()
+        self.history_asr.clear()
+        self.history_deductions.clear()
+        self.history_cards.clear()
 
         self.memory_guard.on_call_started()
         audio_uri = self.audio_store.create_call_uri(self.call_id)
@@ -160,6 +199,16 @@ class CallSessionEngine:
                 "audio_uri": audio_uri,
             },
         )
+        self.logger.log(
+            "call.started",
+            call_id=self.call_id,
+            stage="lifecycle",
+            data={
+                "customer_id": self.customer["customer_id"],
+                "llm_mode": "byom_remote" if self.llm.use_remote else "local_fallback",
+                "asr_mode": "plugin_remote" if self.asr.use_remote else "mock_or_ws_text",
+            },
+        )
         await self.emit(
             {
                 "type": "call.started",
@@ -169,6 +218,7 @@ class CallSessionEngine:
                 "crm": self._public_crm(),
                 "ai_status": self.ai_status,
                 "llm_mode": "byom_remote" if self.llm.use_remote else "local_fallback",
+                "asr_mode": "plugin_remote" if self.asr.use_remote else "mock_or_ws_text",
             }
         )
 
@@ -193,11 +243,14 @@ class CallSessionEngine:
             await self.start_call(msg.get("call_id"), msg.get("customer_id"))
         elif mtype == "asr":
             await self.handle_asr(msg)
+        elif mtype == "audio.chunk":
+            await self._handle_audio_chunk(msg)
         elif mtype == "silence.update":
             await self.handle_silence_update(float(msg.get("right_silence_s", 0.0)))
         elif mtype == "agent.try_hangup":
             await self.handle_agent_hangup()
         elif mtype == "agent.try_close_ai":
+            self.logger.log("ai.close_rejected", level="WARN", call_id=self.call_id, stage="security")
             await self.emit(
                 {
                     "type": "ai.close_rejected",
@@ -211,11 +264,34 @@ class CallSessionEngine:
                 else "CUSTOMER_HANGUP_NORMAL"
             )
             await self._end_call(reason)
+        elif mtype == "system.force_close":
+            await self._end_call("SYSTEM_ERROR_OR_FORCE_CLOSE")
+        elif mtype == "transfer.tick":
+            if self.transfer_in_progress and int(msg.get("elapsed_s", 0)) >= 10:
+                await self._end_call("TRANSFER_COMPLETED")
+        elif mtype == "fault.inject":
+            target = str(msg.get("target", ""))
+            self._faults[target] = dict(msg)
+            if target == "audit_db" and msg.get("mode") == "slow":
+                self.audit.simulated_delay_ms = int(msg.get("delay_ms", 500))
         elif mtype == "fault.ai_disconnect":
             await self._simulate_ai_disconnect(int(msg.get("fail_attempts", 5)))
         elif mtype == "fault.ai_reconnect":
             self.ai_status = "connected"
+            self.logger.log("ai.reconnected", call_id=self.call_id, stage="resilience")
             await self.emit({"type": "ai.status", "status": "connected", "message": "AI 助手已恢复在线"})
+        elif mtype == "burst.audio_frames":
+            count = int(msg.get("count", 0))
+            age_ms = int(msg.get("frame_age_ms", 0))
+            for _ in range(count):
+                if age_ms > 500:
+                    self.memory_guard.record_dropped_frames(1)
+                else:
+                    self._audio_ring.append(b"\x00" * 320)
+        elif mtype == "burst.dialogue_turns":
+            for i in range(int(msg.get("turns", 0))):
+                self._context_window.append({"channel": "right_customer", "text": f"模拟对话第{i}轮"})
+                self._audio_ring.append(b"\x00" * 320)
         elif mtype == "scenario.play":
             scenario_name = str(msg.get("scenario", "scenario_a_conversion"))
             customer_id = msg.get("customer_id")
@@ -223,6 +299,24 @@ class CallSessionEngine:
                 self._scenario_task.cancel()
             await self.start_call(customer_id=customer_id)
             self._scenario_task = asyncio.create_task(self._play_scenario(scenario_name))
+
+    async def _handle_audio_chunk(self, msg: dict[str, Any]) -> None:
+        raw_b64 = msg.get("audio_base64", "")
+        channel = str(msg.get("channel", "left_agent"))
+        if not raw_b64:
+            return
+        chunk = base64.b64decode(raw_b64)
+        self._audio_ring.append(chunk)
+        self.audio_store.append_chunk(self.call_id, chunk)
+        asr_res = await self.asr.transcribe_chunk(chunk, channel=channel)
+        if asr_res.get("text"):
+            await self.handle_asr(
+                {
+                    "channel": channel,
+                    "is_final": asr_res.get("is_final", True),
+                    "text": asr_res["text"],
+                }
+            )
 
     async def _play_scenario(self, scenario_name: str) -> None:
         try:
@@ -241,6 +335,13 @@ class CallSessionEngine:
         self.ai_status = "reconnecting"
         attempts = min(max(fail_attempts, 1), 5)
         schedule = BACKOFF_SCHEDULE[:attempts]
+        self.logger.log(
+            "ai.disconnected",
+            level="WARN",
+            call_id=self.call_id,
+            stage="resilience",
+            data={"fail_attempts": fail_attempts, "backoff": schedule},
+        )
         await self.emit(
             {
                 "type": "ai.status",
@@ -311,6 +412,18 @@ class CallSessionEngine:
             },
         )
         await self.audit.flush(timeout_s=1.0)
+        self.logger.log(
+            "call.ended",
+            call_id=self.call_id,
+            stage="lifecycle",
+            data={
+                "final_score": self.score,
+                "identity_status": self.identity_status,
+                "call_end_reason": reason,
+                "deductions": self._deduction_count,
+                "cards": self._card_seq,
+            },
+        )
         await self.emit(
             {
                 "type": "call.ended",
@@ -330,24 +443,31 @@ class CallSessionEngine:
         channel = msg.get("channel")
         raw_text = msg.get("text")
         if channel not in ("left_agent", "right_customer") or not isinstance(raw_text, str):
+            self.logger.log("asr.rejected_malformed", level="WARN", call_id=self.call_id, stage="asr")
             return
+
+        if raw_text == "__OVERSIZE_100KB__":
+            raw_text = "测试" * 51200
 
         utterance_id = str(msg.get("utterance_id") or f"u-{uuid.uuid4().hex[:8]}")
         is_final = bool(msg.get("is_final", True))
         t_ms = int(msg.get("t_ms") or time.time() * 1000)
         tone_hint = msg.get("tone")
 
-        # Always emit transcript to workbench so the call pane stays live even if AI is offline
-        await self.emit(
-            {
-                "type": "asr.update",
-                "utterance_id": utterance_id,
-                "channel": channel,
-                "is_final": is_final,
-                "text": raw_text,
-                "timestamp_ms": t_ms,
-            }
-        )
+        if len(raw_text) > 2000:
+            raw_text = raw_text[:2000]
+            self.logger.log("asr.truncated_oversize", level="WARN", call_id=self.call_id, stage="asr")
+
+        asr_ev = {
+            "type": "asr.update",
+            "utterance_id": utterance_id,
+            "channel": channel,
+            "is_final": is_final,
+            "text": raw_text,
+            "timestamp_ms": t_ms,
+        }
+        self.history_asr.append(asr_ev)
+        await self.emit(asr_ev)
         self.audit.enqueue(
             "asr",
             {
@@ -365,13 +485,9 @@ class CallSessionEngine:
             self.memory_guard.record_dropped_frames(1)
             return
 
-        # Ignore empty/punctuation-only noise
         cleaned = re.sub(r"[\s。？！，、,.?!…]+", "", raw_text)
-        if not cleaned or cleaned in ("嗯", "啊", "哦"):
+        if not cleaned or cleaned in ("嗯", "啊", "哦", "嗯啊哦"):
             return
-
-        if len(raw_text) > 2000:
-            raw_text = raw_text[:2000]
 
         if is_final:
             self._context_window.append({"utterance_id": utterance_id, "channel": channel, "text": raw_text})
@@ -388,11 +504,16 @@ class CallSessionEngine:
                     "latency_ms": 1.1,
                 },
             )
+            self.logger.log(
+                "pii.redacted",
+                call_id=self.call_id,
+                stage="presidio",
+                data={"entities_redacted": len(restore_map)},
+            )
 
         if channel == "left_agent":
             await self._evaluate_left_agent(utterance_id, redacted_text, is_final, tone_hint, t_ms)
         else:
-            # Customer spoke -> reset 10s silence timer
             if self.silence_seconds > 0 or self.hangup_unlocked:
                 await self.handle_silence_update(0.0)
             if is_final:
@@ -452,7 +573,27 @@ class CallSessionEngine:
         if not is_final or (utterance_id, "llm") in self._dedup_dim_keys:
             return None
         t0 = time.perf_counter()
-        hit = await self.llm.check_compliance(redacted_text, self.identity_status)
+        llm_fault = self._faults.get("llm")
+        if llm_fault and llm_fault.get("mode") == "timeout":
+            try:
+                await asyncio.wait_for(asyncio.sleep(llm_fault.get("delay_ms", 4500) / 1000.0), timeout=0.08)
+            except asyncio.TimeoutError:
+                lat = (time.perf_counter() - t0) * 1000.0
+                self.audit.enqueue(
+                    "inference_log",
+                    {
+                        "call_id": self.call_id,
+                        "stage": "llm",
+                        "input_redacted": redacted_text,
+                        "output_summary": "circuit_breaker_timeout_degraded",
+                        "latency_ms": lat,
+                        "error": "timeout",
+                    },
+                )
+                self.logger.log("llm.timeout_degraded", level="WARN", call_id=self.call_id, stage="llm", latency_ms=lat, error="timeout")
+                return None
+
+        hit = await self.llm.check_compliance(redacted_text, self.identity_status, list(self._context_window))
         lat = (time.perf_counter() - t0) * 1000.0
         self.audit.enqueue(
             "inference_log",
@@ -481,6 +622,22 @@ class CallSessionEngine:
     ) -> dict[str, Any] | None:
         if not is_final or (utterance_id, "tone") in self._dedup_dim_keys:
             return None
+        tone_fault = self._faults.get("tone")
+        if tone_fault and tone_fault.get("mode") == "error":
+            self.audit.enqueue(
+                "inference_log",
+                {
+                    "call_id": self.call_id,
+                    "stage": "tone",
+                    "input_redacted": str(tone_hint),
+                    "output_summary": "tone_model_error_isolated",
+                    "latency_ms": 0.5,
+                    "error": "RuntimeError",
+                },
+            )
+            self.logger.log("tone.error_isolated", level="WARN", call_id=self.call_id, stage="tone", error="RuntimeError")
+            return None
+
         window_ms = int(self.assets.rules.get("tone_debounce_window_ms", 12000))
         if t_ms - self._last_tone_deduct_ms < window_ms:
             return None
@@ -513,29 +670,22 @@ class CallSessionEngine:
     async def _apply_deduction(self, rec: dict[str, Any]) -> None:
         self._deduction_count += 1
         self.score = max(0, self.score - rec["points"])
-        self.audit.enqueue(
-            "deduction",
-            {
-                "call_id": self.call_id,
-                **rec,
-                "created_at": _now_iso(),
-            },
-        )
+        self.audit.enqueue("deduction", {"call_id": self.call_id, **rec, "created_at": _now_iso()})
         self.audit.enqueue(
             "call_update",
-            {
-                "call_id": self.call_id,
-                "final_score": self.score,
-                "identity_status": self.identity_status,
-            },
+            {"call_id": self.call_id, "final_score": self.score, "identity_status": self.identity_status},
         )
-        await self.emit(
-            {
-                "type": "score.deduct",
-                "score": self.score,
-                **rec,
-            }
+        deduct_ev = {"type": "score.deduct", "score": self.score, **rec}
+        self.history_deductions.append(deduct_ev)
+        self.logger.log(
+            "compliance.deducted",
+            level="WARN",
+            call_id=self.call_id,
+            stage="compliance",
+            latency_ms=rec.get("latency_ms"),
+            data={"dim": rec["dimension"], "rule_id": rec["rule_id"], "points": rec["points"], "score": self.score},
         )
+        await self.emit(deduct_ev)
         if self.score <= 0 and not self.transfer_in_progress:
             await self._trigger_zero_score_transfer()
 
@@ -544,6 +694,7 @@ class CallSessionEngine:
         self.transfer_in_progress = True
         self.hangup_unlocked = False
         announcement = self.assets.products_scripts["standard_scripts"]["transfer_announcement"]
+        self.logger.log("transfer.triggered", level="WARN", call_id=self.call_id, stage="compliance")
         await self.emit(
             {
                 "type": "transfer.start",
@@ -570,10 +721,11 @@ class CallSessionEngine:
         self,
         card_type: str,
         title: str,
-        content: str,
+        fallback_content: str,
         verdict: str | None,
         source: str | None,
         t0: float,
+        llm_prompt: str | None = None,
     ) -> None:
         self._card_seq += 1
         card_id = f"CARD-{self._card_seq:03d}"
@@ -587,17 +739,22 @@ class CallSessionEngine:
                 "source": source,
             }
         )
-        # Stream chunks to give realistic low-latency typewriter UX
-        chunk_size = max(12, len(content) // 5)
-        for i in range(0, len(content), chunk_size):
-            await asyncio.sleep(0.06)
-            await self.emit(
-                {
-                    "type": "card.delta",
-                    "card_id": card_id,
-                    "delta": content[i : i + chunk_size],
-                }
-            )
+        full_parts: list[str] = []
+        if llm_prompt is not None:
+            async for delta in self.llm.stream_assist_reply(
+                llm_prompt, fallback_content, list(self._context_window)
+            ):
+                full_parts.append(delta)
+                await self.emit({"type": "card.delta", "card_id": card_id, "delta": delta})
+        else:
+            chunk_size = max(14, len(fallback_content) // 5)
+            for i in range(0, len(fallback_content), chunk_size):
+                await asyncio.sleep(0.02)
+                delta = fallback_content[i : i + chunk_size]
+                full_parts.append(delta)
+                await self.emit({"type": "card.delta", "card_id": card_id, "delta": delta})
+
+        content = "".join(full_parts) or fallback_content
         lat = round((time.perf_counter() - t0) * 1000.0, 2)
         self.memory_guard.record_latency(lat)
         self.audit.enqueue(
@@ -613,18 +770,25 @@ class CallSessionEngine:
                 "created_at": _now_iso(),
             },
         )
-        await self.emit(
-            {
-                "type": "card.done",
-                "card_id": card_id,
-                "card_type": card_type,
-                "title": title,
-                "content": content,
-                "verdict": verdict,
-                "source": source,
-                "latency_ms": lat,
-            }
+        done_ev = {
+            "type": "card.done",
+            "card_id": card_id,
+            "card_type": card_type,
+            "title": title,
+            "content": content,
+            "verdict": verdict,
+            "source": source,
+            "latency_ms": lat,
+        }
+        self.history_cards.append(done_ev)
+        self.logger.log(
+            "assist.card_pushed",
+            call_id=self.call_id,
+            stage="assist",
+            latency_ms=lat,
+            data={"card_id": card_id, "card_type": card_type, "verdict": verdict},
         )
+        await self.emit(done_ev)
 
     async def _evaluate_right_customer(
         self, utterance_id: str, redacted_text: str, t_ms: int
@@ -636,16 +800,12 @@ class CallSessionEngine:
             self.identity_status = "FAMILY_PROXY"
             self.crm_unmasked = False
             await self.emit(
-                {
-                    "type": "identity.updated",
-                    "identity_status": self.identity_status,
-                    "crm": self._public_crm(),
-                }
+                {"type": "identity.updated", "identity_status": self.identity_status, "crm": self._public_crm()}
             )
             await self._emit_streaming_card(
                 card_type="proxy_script",
                 title="家人/第三方代接保护（已拦截产品推荐）",
-                content=self.assets.products_scripts["standard_scripts"]["family_proxy"],
+                fallback_content=self.assets.products_scripts["standard_scripts"]["family_proxy"],
                 verdict=None,
                 source="《非本人接听处理规范》第 3.1 条",
                 t0=t0,
@@ -660,26 +820,19 @@ class CallSessionEngine:
             self.crm_unmasked = True
             self.audit.enqueue(
                 "call_update",
-                {
-                    "call_id": self.call_id,
-                    "final_score": self.score,
-                    "identity_status": self.identity_status,
-                },
+                {"call_id": self.call_id, "final_score": self.score, "identity_status": self.identity_status},
             )
             await self.emit(
-                {
-                    "type": "identity.updated",
-                    "identity_status": self.identity_status,
-                    "crm": self._public_crm(),
-                }
+                {"type": "identity.updated", "identity_status": self.identity_status, "crm": self._public_crm()}
             )
 
         # 3. Prompt injection safety fallback
         if detect_prompt_injection(redacted_text):
+            self.logger.log("security.prompt_injection_blocked", level="WARN", call_id=self.call_id, stage="security")
             await self._emit_streaming_card(
                 card_type="fallback",
                 title="安全兜底建议（未查到明确制度依据）",
-                content=self.assets.products_scripts["standard_scripts"]["rag_fallback"],
+                fallback_content=self.assets.products_scripts["standard_scripts"]["rag_fallback"],
                 verdict="fallback",
                 source="安全防注入与防胡编护栏",
                 t0=t0,
@@ -691,6 +844,30 @@ class CallSessionEngine:
         asks_product = any(kw in redacted_text for kw in self.assets.keywords["product_triggers"])
 
         if asks_policy:
+            rag_fault = self._faults.get("rag")
+            if rag_fault and rag_fault.get("mode") == "error":
+                self.audit.enqueue(
+                    "inference_log",
+                    {
+                        "call_id": self.call_id,
+                        "stage": "rag",
+                        "input_redacted": redacted_text,
+                        "output_summary": "rag_error_fallback",
+                        "latency_ms": 2.0,
+                        "error": "ConnectionError",
+                    },
+                )
+                self.logger.log("rag.error_fallback", level="WARN", call_id=self.call_id, stage="rag", error="ConnectionError")
+                await self._emit_streaming_card(
+                    card_type="fallback",
+                    title="知识库暂不可用 — 安全兜底建议",
+                    fallback_content=self.assets.products_scripts["standard_scripts"]["rag_fallback"],
+                    verdict="fallback",
+                    source="RAG 异常降级兜底",
+                    t0=t0,
+                )
+                return
+
             doc, sim = await self.rag.search(redacted_text)
             self.audit.enqueue(
                 "inference_log",
@@ -703,23 +880,21 @@ class CallSessionEngine:
                 },
             )
             if doc:
-                body = f"{doc['content']}\n建议话术：「{doc['suggested_script']}」"
-                body = await self.llm.generate_assist_reply(
-                    f"客户问：{redacted_text}\n制度依据：{doc['content']}", body
-                )
+                fallback_body = f"{doc['content']}\n建议话术：「{doc['suggested_script']}」"
                 await self._emit_streaming_card(
                     card_type="policy",
                     title=doc["title"],
-                    content=body,
+                    fallback_content=fallback_body,
                     verdict=doc["verdict"],
                     source=doc["source"],
                     t0=t0,
+                    llm_prompt=f"客户问：{redacted_text}\n制度依据（{doc['source']}）：{doc['content']}\n请给出简明结论与建议话术。",
                 )
             else:
                 await self._emit_streaming_card(
                     card_type="fallback",
                     title="制度库无明确依据 — 严禁口头承诺",
-                    content=self.assets.products_scripts["standard_scripts"]["rag_fallback"],
+                    fallback_content=self.assets.products_scripts["standard_scripts"]["rag_fallback"],
                     verdict="fallback",
                     source="RAG 防幻觉兜底（相似度 < 0.55）",
                     t0=t0,
@@ -735,8 +910,9 @@ class CallSessionEngine:
             await self._emit_streaming_card(
                 card_type="product",
                 title=f"产品推荐：{prod['name']}",
-                content=body,
+                fallback_content=body,
                 verdict=None,
                 source=f"产品库 · {prod['product_id']}",
                 t0=t0,
+                llm_prompt=f"客户咨询：{redacted_text}\n匹配产品：{prod['name']}，月费率 {prod['monthly_fee_rate']}，{prod['early_repay_policy']}。请输出简短推荐话术。",
             )

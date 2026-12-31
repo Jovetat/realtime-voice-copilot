@@ -30,3 +30,4 @@ logs/
 tmp/
 data/audit.db*
 data/recordings/
+data/logs/

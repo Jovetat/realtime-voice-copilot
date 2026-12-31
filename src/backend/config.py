@@ -1,4 +1,4 @@
-"""Configuration loader with zero-dependency .env support (BYOM privacy first)."""
+"""Configuration loader with zero-dependency .env support (BYOM LLM + Plug-in ASR)."""
 
 from __future__ import annotations
 
@@ -33,11 +33,21 @@ class Settings:
     data_dir: Path = PROJECT_ROOT / "data" / "mock"
     db_path: Path = Path(os.getenv("COPILOT_DB_PATH", str(PROJECT_ROOT / "data" / "audit.db")))
     audio_dir: Path = Path(os.getenv("COPILOT_AUDIO_DIR", str(PROJECT_ROOT / "data" / "recordings")))
-    # BYOM OpenAI-Compatible internal LLM settings (optional; local rule/RAG fallback if empty)
+    log_dir: Path = Path(os.getenv("COPILOT_LOG_DIR", str(PROJECT_ROOT / "data" / "logs")))
+
+    # BYOM OpenAI-Compatible internal LLM settings (plug-and-play; local fallback if empty)
     llm_base_url: str = os.getenv("LLM_BASE_URL", "").strip()
     llm_api_key: str = os.getenv("LLM_API_KEY", "").strip()
     llm_model: str = os.getenv("LLM_MODEL", "Qwen2.5-14B-Instruct").strip()
     llm_timeout_s: float = float(os.getenv("LLM_TIMEOUT_S", "4.0"))
+
+    # Plug-in ASR API settings (FunASR / OpenAI-Whisper-compatible / Internal ASR endpoint)
+    asr_api_url: str = os.getenv("ASR_API_URL", "").strip()
+    asr_api_key: str = os.getenv("ASR_API_KEY", "").strip()
+    asr_model: str = os.getenv("ASR_MODEL", "paraformer-streaming-8k").strip()
+    asr_timeout_s: float = float(os.getenv("ASR_TIMEOUT_S", "3.0"))
+
+    # Memory governance
     max_calls_per_worker: int = int(os.getenv("MAX_CALLS_PER_WORKER", "200"))
 
 

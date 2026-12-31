@@ -22,7 +22,8 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from .agent_interface import ReferenceBaselineAgent
+from .agent_interface import AgentUnderTest, ReferenceBaselineAgent
+from .backend_adapter import RealBackendAgentAdapter
 from .evaluator import evaluate_case, percentile
 from .schema import CaseResult, DimensionSummary
 from .soak_memory_test import run_soak_test
@@ -61,13 +62,15 @@ def load_jsonl(path: Path) -> list[dict[str, Any]]:
     return cases
 
 
-async def run_dataset_dimension(category: str, path: Path) -> DimensionSummary:
+async def run_dataset_dimension(category: str, path: Path, target: str) -> DimensionSummary:
     cases = load_jsonl(path)
     results: list[CaseResult] = []
     all_latencies: list[float] = []
 
     for case in cases:
-        agent = ReferenceBaselineAgent()
+        agent: AgentUnderTest = (
+            RealBackendAgentAdapter() if target == "backend" else ReferenceBaselineAgent()
+        )
         t0 = time.perf_counter()
         try:
             trace = await agent.run_case(case["events"])
@@ -98,17 +101,23 @@ def render_markdown_report(
     summaries: list[DimensionSummary],
     soak_result: dict[str, Any] | None,
     generated_at: str,
+    target: str,
 ) -> str:
     total_cases = sum(s.total for s in summaries) + (soak_result["total"] if soak_result else 0)
     total_passed = sum(s.passed for s in summaries) + (soak_result["passed"] if soak_result else 0)
     overall_rate = round((total_passed / total_cases * 100.0) if total_cases else 0.0, 2)
     overall_max_ms = max((s.max_ms for s in summaries), default=0.0)
+    target_label = (
+        "`RealBackendAgentAdapter`（直连真实 `src/backend/engine/call_session.py` + SQLite 审计库）"
+        if target == "backend"
+        else "`ReferenceBaselineAgent`（离线契约基线）"
+    )
 
     lines: list[str] = [
         "# Realtime Voice Copilot — 5-Dimension Benchmark Report",
         "",
         f"- **Generated At**: `{generated_at}`",
-        "- **Target Under Test**: `ReferenceBaselineAgent` (OpenSpec v1.0 离线回放基线)",
+        f"- **Target Under Test**: {target_label}",
         f"- **Overall Pass Rate**: **{total_passed} / {total_cases} ({overall_rate:.2f}%)**",
         f"- **Global Max Latency**: `{overall_max_ms:.2f} ms` (硬红线 `<= 8000 ms` — {'PASS' if overall_max_ms <= 8000 else 'FAIL'})",
         "",
@@ -166,11 +175,11 @@ def render_markdown_report(
     return "\n".join(lines)
 
 
-async def run_all(suites: list[str], soak_calls: int, soak_concurrency: int) -> int:
+async def run_all(suites: list[str], soak_calls: int, soak_concurrency: int, target: str) -> int:
     summaries: list[DimensionSummary] = []
     for key in ("correctness", "safety", "robustness", "exception"):
         if key in suites:
-            summaries.append(await run_dataset_dimension(key, DATASET_FILES[key]))
+            summaries.append(await run_dataset_dimension(key, DATASET_FILES[key], target))
 
     soak_result = None
     if "stability" in suites:
@@ -179,7 +188,7 @@ async def run_all(suites: list[str], soak_calls: int, soak_concurrency: int) -> 
     generated_at = dt.datetime.now().astimezone().isoformat(timespec="seconds")
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
-    md_content = render_markdown_report(summaries, soak_result, generated_at)
+    md_content = render_markdown_report(summaries, soak_result, generated_at, target)
     md_path = REPORTS_DIR / "latest_report.md"
     json_path = REPORTS_DIR / "latest_report.json"
 
@@ -225,6 +234,12 @@ def main() -> None:
         default=["all"],
         help="Benchmark dimensions to run (default: all)",
     )
+    parser.add_argument(
+        "--target",
+        choices=["backend", "baseline"],
+        default="backend",
+        help="Target engine to evaluate: 'backend' (real CallSessionEngine + SQLite, default) or 'baseline'",
+    )
     parser.add_argument("--soak-calls", type=int, default=120, help="Number of calls for stability soak test")
     parser.add_argument("--soak-concurrency", type=int, default=12, help="Concurrency for stability soak test")
     args = parser.parse_args()
@@ -234,7 +249,7 @@ def main() -> None:
         if "all" in args.suite
         else args.suite
     )
-    exit_code = asyncio.run(run_all(suites, args.soak_calls, args.soak_concurrency))
+    exit_code = asyncio.run(run_all(suites, args.soak_calls, args.soak_concurrency, args.target))
     sys.exit(exit_code)
 
 
