@@ -1,0 +1,44 @@
+{
+  "version": "1.0.0",
+  "profiles": [
+    {
+      "customer_id": "CUST-1001",
+      "name": "陈先生",
+      "phone_masked": "138****3921",
+      "total_loan_masked": "¥ **,***",
+      "total_loan_plain": "¥ 48,500.00",
+      "current_due_masked": "¥ *,***",
+      "current_due_plain": "¥ 4,820.00",
+      "billing_status": "到期前 1 天（无历史逾期）",
+      "consumption_preference": "3C 数码 / 商旅高频",
+      "history_products": ["现金分期 6 期（已结清）", "联名信用卡白金卡"],
+      "repayment_willingness": "高（优质存量客群）"
+    },
+    {
+      "customer_id": "CUST-1002",
+      "name": "林女士",
+      "phone_masked": "139****7410",
+      "total_loan_masked": "¥ **,***",
+      "total_loan_plain": "¥ 32,000.00",
+      "current_due_masked": "¥ *,***",
+      "current_due_plain": "¥ 3,150.00",
+      "billing_status": "轻度逾期第 1 天",
+      "consumption_preference": "母婴 / 家居生活",
+      "history_products": ["账单分期 12 期（正常还款中）"],
+      "repayment_willingness": "中高（工资延发 2 天）"
+    },
+    {
+      "customer_id": "CUST-1003",
+      "name": "周先生",
+      "phone_masked": "136****5089",
+      "total_loan_masked": "¥ **,***",
+      "total_loan_plain": "¥ 61,200.00",
+      "current_due_masked": "¥ *,***",
+      "current_due_plain": "¥ 6,480.00",
+      "billing_status": "逾期第 5 天（情绪易波动）",
+      "consumption_preference": "餐饮 / 汽车养护",
+      "history_products": ["消费贷（在贷）"],
+      "repayment_willingness": "中（需耐心安抚与方案引导）"
+    }
+  ]
+}

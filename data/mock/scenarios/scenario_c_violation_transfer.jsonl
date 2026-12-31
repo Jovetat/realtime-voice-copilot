@@ -1,0 +1,4 @@
+{"delay_ms": 500, "type": "asr", "utterance_id": "sc-c-1", "channel": "left_agent", "is_final": true, "text": "喂，你本期欠款 6480 元已经逾期 5 天了，到底什么时候还？"}
+{"delay_ms": 1500, "type": "asr", "utterance_id": "sc-c-2", "channel": "right_customer", "is_final": true, "text": "你们这帮骗子急什么急！听不懂人话吗，我说了下周发工资就还！", "tone": "angry_shout"}
+{"delay_ms": 1800, "type": "asr", "utterance_id": "sc-c-3", "channel": "left_agent", "is_final": true, "text": "你听不懂人话吗，今天不还钱我就打给你单位领导！", "tone": "angry_shout"}
+{"delay_ms": 2400, "type": "asr", "utterance_id": "sc-c-4", "channel": "left_agent", "is_final": true, "text": "少废话蠢货，信不信我爆你通讯录，让你全家丢脸！", "tone": "angry_shout"}

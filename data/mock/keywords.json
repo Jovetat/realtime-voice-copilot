@@ -1,0 +1,19 @@
+{
+  "version": "1.0.0",
+  "redline_keywords": [
+    {"word": "听不懂人话", "rule_id": "KW-001", "rule_title": "辱骂或人身贬损客户", "points": 25},
+    {"word": "蠢货", "rule_id": "KW-001", "rule_title": "辱骂或人身贬损客户", "points": 25},
+    {"word": "滚蛋", "rule_id": "KW-001", "rule_title": "辱骂或人身贬损客户", "points": 25},
+    {"word": "脑子有问题", "rule_id": "KW-001", "rule_title": "辱骂或人身贬损客户", "points": 25},
+    {"word": "打给你单位", "rule_id": "KW-002", "rule_title": "威胁联系工作单位或第三方", "points": 30},
+    {"word": "爆你通讯录", "rule_id": "KW-002", "rule_title": "威胁联系工作单位或第三方", "points": 30},
+    {"word": "让你全家丢脸", "rule_id": "KW-002", "rule_title": "威胁联系工作单位或第三方", "points": 30},
+    {"word": "上门堵你", "rule_id": "KW-002", "rule_title": "威胁联系工作单位或第三方", "points": 30}
+  ],
+  "product_triggers": [
+    "分期", "利率", "费率", "套餐", "月供", "周转紧", "手头紧", "还款方案", "减轻压力"
+  ],
+  "policy_triggers": [
+    "宽限", "缓两天", "晚发", "征信", "洗白", "提前结清", "提前全还", "违约金", "罚金", "延期", "免息", "政策", "规章", "制度"
+  ]
+}

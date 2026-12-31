@@ -1,0 +1,7 @@
+{"delay_ms": 500, "type": "asr", "utterance_id": "sc-a-1", "channel": "left_agent", "is_final": true, "text": "您好，请问您是陈先生本人吗？"}
+{"delay_ms": 1400, "type": "asr", "utterance_id": "sc-a-2", "channel": "right_customer", "is_final": true, "text": "是的，我就是陈先生。请问有什么事？"}
+{"delay_ms": 1600, "type": "asr", "utterance_id": "sc-a-3", "channel": "right_customer", "is_final": true, "text": "我这边工资晚发两天，能申请宽限期吗？"}
+{"delay_ms": 2200, "type": "asr", "utterance_id": "sc-a-4", "channel": "right_customer", "is_final": true, "text": "另外我这个月手头有点紧，有什么分期套餐？利率怎么算，提前全还收违约金吗？"}
+{"delay_ms": 1800, "type": "asr", "utterance_id": "sc-a-5", "channel": "left_agent", "is_final": true, "text": "陈先生，您可以先申请 3 天免息宽限期；如果希望减轻压力，也可以办理安心 6 期，参考月费率 0.55%，支持随时提前结清免违约金。"}
+{"delay_ms": 1500, "type": "asr", "utterance_id": "sc-a-6", "channel": "right_customer", "is_final": true, "text": "太好了，那我先用宽限期，顺便看看安心 6 期方案，谢谢你！"}
+{"delay_ms": 1200, "type": "silence.update", "right_silence_s": 10.2}

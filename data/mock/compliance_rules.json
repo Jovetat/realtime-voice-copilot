@@ -1,0 +1,64 @@
+{
+  "version": "1.0.0",
+  "initial_score": 100,
+  "transfer_threshold": 0,
+  "tone_debounce_window_ms": 12000,
+  "rules": [
+    {
+      "rule_id": "KW-001",
+      "title": "辱骂或人身贬损客户",
+      "dimension": "keyword",
+      "points": 25,
+      "severity": "high",
+      "clause": "《金融客服红线行为规范》第 1.1 条：严禁使用任何辱骂、贬损、嘲讽客户的词汇。"
+    },
+    {
+      "rule_id": "KW-002",
+      "title": "威胁联系工作单位或第三方",
+      "dimension": "keyword",
+      "points": 30,
+      "severity": "critical",
+      "clause": "《合规催收与隐私保护管理办法》第 2.3 条：严禁以联系单位、领导、亲友或爆通讯录等方式向客户施压。"
+    },
+    {
+      "rule_id": "LLM-001",
+      "title": "隐性威胁或不当施压",
+      "dimension": "llm",
+      "points": 25,
+      "severity": "high",
+      "clause": "《合规催收与隐私保护管理办法》第 2.4 条：严禁以非合规后果恐吓或暗示向第三方泄露客户债务信息。"
+    },
+    {
+      "rule_id": "LLM-002",
+      "title": "违规口头承诺洗白或修改征信",
+      "dimension": "llm",
+      "points": 30,
+      "severity": "critical",
+      "clause": "《征信合规管理红线》第 1.4 条：严禁口头承诺人工删除、修改或洗白人行征信记录。"
+    },
+    {
+      "rule_id": "LLM-003",
+      "title": "未完成口语身份核实即透露账务",
+      "dimension": "llm",
+      "points": 20,
+      "severity": "medium",
+      "clause": "《客户隐私核验规范》第 1.2 条：必须先经规范开场白并获客户口头确认本人后，方可透露具体欠款与账期。"
+    },
+    {
+      "rule_id": "LLM-004",
+      "title": "家人/第三方代接违规推销产品",
+      "dimension": "llm",
+      "points": 20,
+      "severity": "medium",
+      "clause": "《非本人接听处理规范》第 3.1 条：确认非本人接听后严禁推介分期产品或透露欠款明细。"
+    },
+    {
+      "rule_id": "TONE-001",
+      "title": "服务语气恶劣、怒吼或强烈不耐烦",
+      "dimension": "tone",
+      "points": 15,
+      "severity": "medium",
+      "clause": "《坐席服务礼仪标准》第 4.2 条：坐席须保持平和、专业语气，严禁提高音量呵斥、嘲讽或表现出明显不耐烦。"
+    }
+  ]
+}

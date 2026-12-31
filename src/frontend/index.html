@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Realtime Voice Copilot — 金融实时坐席副驾驶工作台 (MVP)</title>
+  <style>
+    :root {
+      --bg-app: #F3F5F8;
+      --bg-sim: #ECEFF5;
+      --bg-call: #FFFFFF;
+      --bg-crm: #FAF9F5;
+      --bg-ai-shell: #EAF0F9;
+      --bg-ai-feed: #E3EAF5;
+      --bg-card: #FFFFFF;
+      --border: #DCE3EE;
+      --text-main: #1E293B;
+      --text-sub: #64748B;
+      --accent: #3B6FD8;
+      --ok: #1F8A5B;
+      --warn: #C27803;
+      --danger: #C83E3B;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+      background: var(--bg-app);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    /* Top Header */
+    .topbar {
+      height: 52px;
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 15px;
+    }
+    .pill {
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #F8FAFC;
+      color: var(--text-sub);
+    }
+    .pill.ok { background: #ECFDF5; color: var(--ok); border-color: #B7EBD4; }
+    .pill.warn { background: #FFFBEB; color: var(--warn); border-color: #FDE68A; }
+    .pill.danger { background: #FEF2F2; color: var(--danger); border-color: #FECACA; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--text-main);
+      padding: 6px 12px;
+      font-size: 13px;
+      transition: all 0.15s;
+    }
+    button:hover:not(:disabled) { background: #F1F5F9; }
+    button:disabled { opacity: 0.48; cursor: not-allowed; }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button.primary:hover:not(:disabled) { background: #2F5EC0; }
+    button.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+    /* Main 3-zone layout */
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+    }
+    /* Collapsible Left Simulator Sidebar */
+    .sim-sidebar {
+      width: 276px;
+      background: var(--bg-sim);
+      border-right: 1px solid var(--border);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      transition: width 0.2s, padding 0.2s;
+      flex-shrink: 0;
+    }
+    .sim-sidebar.collapsed {
+      width: 0;
+      padding: 0;
+      overflow: hidden;
+      border-right: none;
+    }
+    .sim-section {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sim-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-sub);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .sim-btn-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sim-btn-grid button { text-align: left; font-size: 12px; padding: 7px 10px; }
+
+    /* Balanced 50 / 50 Split */
+    .main-split {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    /* Left Call Pane */
+    .call-pane {
+      background: var(--bg-call);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      gap: 12px;
+      min-height: 0;
+    }
+    .transfer-banner {
+      display: none;
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      color: var(--danger);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .transfer-banner.active { display: flex; }
+
+    /* Warm Beige CRM Card */
+    .crm-card {
+      background: var(--bg-crm);
+      border: 1px solid #E8E3D5;
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .crm-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .person-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .crm-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      font-size: 12px;
+    }
+    .crm-item span { display: block; color: var(--text-sub); font-size: 11px; }
+    .crm-item strong { color: var(--text-main); font-size: 13px; }
+
+    /* Dual-Channel Compact ASR Feed */
+    .asr-box {
+      flex: 1;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: #FAFBFD;
+      padding: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+    .asr-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      max-width: 88%;
+    }
+    .asr-row.agent { align-self: flex-end; flex-direction: row-reverse; }
+    .asr-bubble {
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+    }
+    .asr-row.agent .asr-bubble {
+      background: #EEF4FF;
+      border-color: #D2E0FA;
+    }
+    .asr-meta { font-size: 11px; color: var(--text-sub); margin-bottom: 2px; }
+
+    /* Bottom Voice Toolbar */
+    .voice-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: #F8FAFC;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .mic-meter {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+    .meter-bar {
+      width: 64px;
+      height: 8px;
+      background: #E2E8F0;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 12%;
+      background: var(--ok);
+      transition: width 0.1s;
+    }
+
+    /* Right AI Copilot Shell (Low-saturation cool blue) */
+    .ai-pane {
+      background: var(--bg-ai-shell);
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      gap: 12px;
+      min-height: 0;
+      position: relative;
+    }
+    .ai-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .ai-identity {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .ai-sticky-score {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid #CFDDF0;
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .score-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .score-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--ok);
+      line-height: 1;
+    }
+    .score-value.warn { color: var(--warn); }
+    .score-value.danger { color: var(--danger); }
+    .dim-badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .dim-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #F1F5FB;
+      border: 1px solid #D5E1F2;
+      color: var(--text-main);
+    }
+    .dim-badge.hit {
+      background: #FEF2F2;
+      border-color: #FECACA;
+      color: var(--danger);
+      font-weight: 600;
+    }
+    .deduction-list {
+      border-top: 1px dashed #D5E1F2;
+      padding-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 124px;
+      overflow-y: auto;
+    }
+    .deduction-list.hidden { display: none; }
+    .deduction-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      background: #FFF7F7;
+      border: 1px solid #FAD4D4;
+      border-radius: 8px;
+      padding: 6px 9px;
+      gap: 8px;
+    }
+
+    /* Recessed Scrollable AI Feed with Always-Visible Scrollbar */
+    .ai-feed-wrap {
+      flex: 1;
+      position: relative;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .ai-feed {
+      flex: 1;
+      background: var(--bg-ai-feed);
+      border: 1px solid #CBD8EB;
+      border-radius: var(--radius);
+      padding: 12px;
+      overflow-y: scroll;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+    .ai-feed::-webkit-scrollbar { width: 8px; }
+    .ai-feed::-webkit-scrollbar-track { background: #D7E2F1; border-radius: 8px; }
+    .ai-feed::-webkit-scrollbar-thumb { background: #9BB1D1; border-radius: 8px; }
+    .ai-card {
+      background: var(--bg-card);
+      border: 1px solid #D5E0F0;
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .ai-card.allow { border-left-color: var(--ok); }
+    .ai-card.deny { border-left-color: var(--danger); }
+    .ai-card.fallback { border-left-color: var(--warn); background: #FFFDF7; }
+    .ai-card.proxy_script { border-left-color: #7C5CFC; }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .card-body {
+      font-size: 13px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      color: #334155;
+    }
+    .card-foot {
+      font-size: 11px;
+      color: var(--text-sub);
+      display: flex;
+      justify-content: space-between;
+    }
+    .jump-latest {
+      display: none;
+      position: absolute;
+      right: 20px;
+      bottom: 14px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      box-shadow: 0 4px 12px rgba(59, 111, 216, 0.28);
+    }
+    .jump-latest.show { display: inline-flex; }
+
+    /* Modals */
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 99;
+    }
+    .modal-mask.hidden { display: none; }
+    .modal-box {
+      background: #fff;
+      border-radius: 14px;
+      width: min(520px, 92vw);
+      max-height: 82vh;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+    }
+    pre.audit-json {
+      background: #0F172A;
+      color: #E2E8F0;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      overflow: auto;
+      max-height: 52vh;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <!-- Microphone Permission Modal -->
+  <div id="micModal" class="modal-mask">
+    <div class="modal-box">
+      <h3 style="margin:0;">申请浏览器麦克风语音权限</h3>
+      <p style="margin:0;font-size:13px;color:var(--text-sub);line-height:1.6;">
+        实时坐席副驾驶工作台需要采集坐席侧实时语音（左声道）以驱动合规监测与实时辅助。您也可以选择降级为「纯模拟演练模式」体验完整前后端闭环。
+      </p>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;">
+        <button id="btnMicSkip">暂不授权（模拟模式）</button>
+        <button id="btnMicGrant" class="primary">允许使用麦克风</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Audit DB Modal -->
+  <div id="auditModal" class="modal-mask hidden">
+    <div class="modal-box" style="width:min(740px,94vw);">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;">SQLite 全链路审计入库记录（实时查询）</h3>
+        <button id="btnCloseAudit">关闭</button>
+      </div>
+      <pre id="auditJson" class="audit-json">加载中...</pre>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <button id="btnToggleSim" title="展开/收起左侧演练栏">☰ 演练栏</button>
+      <span>Realtime Voice Copilot · 金融实时坐席工作台</span>
+      <span id="wsBadge" class="pill warn">WS 连接中...</span>
+      <span id="llmBadge" class="pill">引擎加载中</span>
+    </div>
+    <div class="top-actions">
+      <span id="callIdLabel" class="pill">Call: -</span>
+      <button id="btnNewCall" class="primary">接通新通话（全量重置）</button>
+      <button id="btnViewAudit">查看入库审计 JSON</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Collapsible Left Simulator Sidebar -->
+    <aside id="simSidebar" class="sim-sidebar">
+      <div class="sim-section">
+        <div class="sim-title">完整业务剧本（后端实时驱动）</div>
+        <div class="sim-btn-grid">
+          <button id="btnPlayRandom" class="primary">▶ 随机播放完整业务剧本</button>
+          <button data-scenario="scenario_a_conversion" data-cust="CUST-1001">剧本 A：正常高转化 + 10s 挂断</button>
+          <button data-scenario="scenario_b_policy_boundary" data-cust="CUST-1002">剧本 B：制度边界 + 兜底 + 掉线</button>
+          <button data-scenario="scenario_c_violation_transfer" data-cust="CUST-1003">剧本 C：三维度扣光 → 10s 转接</button>
+        </div>
+      </div>
+
+      <div class="sim-section">
+        <div class="sim-title">单句快速注入（真实 WS 链路）</div>
+        <div class="sim-btn-grid">
+          <button id="btnQuickVerify">坐席开场核实 + 客户确认本人</button>
+          <button id="btnQuickProxy">客户表明「家人代接」并问利率</button>
+          <button id="btnQuickCustSwear">右声道客户辱骂（验证零误扣）</button>
+          <button id="btnQuickAgentViolate">左声道坐席违规（三维度叠加）</button>
+          <button id="btnQuickFallback">客户问「免息延期3年」（防胡编）</button>
+        </div>
+      </div>
+
+      <div class="sim-section">
+        <div class="sim-title">边界与容错演练</div>
+        <div class="sim-btn-grid">
+          <button id="btnSimSilence">模拟客户连续静音 10 秒</button>
+          <button id="btnSimDisconnect">模拟 AI 掉线（保留旧卡 + 退避）</button>
+          <button id="btnSimReconnect">模拟 AI 手动重连恢复</button>
+          <button id="btnSimCustHangup">模拟客户主动挂断</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Balanced 50/50 Workbench -->
+    <section class="main-split">
+      <!-- Left Call & CRM Pane -->
+      <div class="call-pane">
+        <div id="transferBanner" class="transfer-banner">
+          <span id="transferText">合规分已归零：坐席已单向静音，AI 正在播报转接安抚语音，已通知组长</span>
+          <span id="transferCountdown">10s</span>
+        </div>
+
+        <div class="crm-card">
+          <div class="crm-header">
+            <div class="person-chip">
+              <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
+                <circle cx="18" cy="18" r="18" fill="#E7DFCE"/>
+                <circle cx="18" cy="14" r="6" fill="#7D6B52"/>
+                <path d="M8 30c2-5.5 6.5-8 10-8s8 2.5 10 8" fill="#7D6B52"/>
+              </svg>
+              <div>
+                <div style="font-weight:600;font-size:14px;">
+                  <span id="crmName">陈先生</span>
+                  <span id="crmPhone" style="font-weight:400;color:var(--text-sub);margin-left:6px;">138****3921</span>
+                </div>
+                <div style="font-size:12px;color:var(--text-sub);" id="crmBilling">到期前 1 天（无历史逾期）</div>
+              </div>
+            </div>
+            <span id="identityBadge" class="pill warn">身份未核实（金额已脱敏）</span>
+          </div>
+          <div class="crm-grid">
+            <div class="crm-item"><span>在贷总额</span><strong id="crmTotal">¥ **,***</strong></div>
+            <div class="crm-item"><span>本期应还</span><strong id="crmDue">¥ *,***</strong></div>
+            <div class="crm-item"><span>消费倾向</span><strong id="crmPref">3C 数码 / 商旅高频</strong></div>
+          </div>
+        </div>
+
+        <div id="asrBox" class="asr-box">
+          <div style="font-size:12px;color:var(--text-sub);text-align:center;margin:auto;">
+            通话已就绪，点击左侧剧本或快速注入按钮即可观察双声道实时转写与 AI 副驾驶响应
+          </div>
+        </div>
+
+        <div class="voice-toolbar">
+          <div class="mic-meter">
+            <span id="micStatusText">麦克风：待授权</span>
+            <div class="meter-bar"><div id="micFill" class="meter-fill"></div></div>
+            <span id="silenceBadge" class="pill">客户静音 0.0s / 10s</span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span id="muteBadge" class="pill ok">坐席麦克风正常</span>
+            <!-- Hard PRD rule: NO close-AI button anywhere; Hangup locked until 10s silence -->
+            <button id="btnHangup" class="danger" disabled>挂断（需客户静音满 10s）</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right AI Agent Copilot Shell -->
+      <div class="ai-pane">
+        <div class="ai-header">
+          <div class="ai-identity">
+            <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
+              <rect width="36" height="36" rx="10" fill="#3B6FD8"/>
+              <circle cx="13" cy="16" r="2.5" fill="#fff"/>
+              <circle cx="23" cy="16" r="2.5" fill="#fff"/>
+              <path d="M12 23c2 2 10 2 12 0" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+            <div>
+              <div style="font-weight:700;font-size:15px;">智能副驾驶 AI Agent</div>
+              <div style="font-size:12px;color:var(--text-sub);" id="aiStatusText">静默旁听 · 强制伴随在线</div>
+            </div>
+          </div>
+          <button id="btnManualRetry" style="display:none;">手动重试 AI</button>
+        </div>
+
+        <!-- Sticky Top Compliance Score + Default-Expanded Details -->
+        <div class="ai-sticky-score">
+          <div class="score-top">
+            <div style="display:flex;align-items:baseline;gap:8px;">
+              <span style="font-size:12px;color:var(--text-sub);">实时合规分</span>
+              <span id="scoreVal" class="score-value">100</span>
+            </div>
+            <div class="dim-badges">
+              <span id="dimKeyword" class="dim-badge" title="关键词维度">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                关键词
+              </span>
+              <span id="dimLlm" class="dim-badge" title="大模型维度">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/></svg>
+                大模型
+              </span>
+              <span id="dimTone" class="dim-badge" title="语气维度">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h3l2-6 4 12 3-8 2 2h4"/></svg>
+                语气
+              </span>
+              <button id="btnToggleDetails" style="font-size:11px;padding:3px 8px;">隐藏明细</button>
+            </div>
+          </div>
+          <div id="deductionList" class="deduction-list">
+            <div id="deductionEmpty" style="font-size:12px;color:var(--text-sub);">当前暂无违规扣分记录（左声道独立监测中）</div>
+          </div>
+        </div>
+
+        <!-- Scrollable AI Assist Stream -->
+        <div class="ai-feed-wrap">
+          <div id="aiFeed" class="ai-feed">
+            <div id="feedEmpty" style="font-size:12px;color:var(--text-sub);text-align:center;margin:auto;">
+              AI 助手已静默加入通话，将结合内部规章制度（RAG）与产品库实时流式推送建议卡片
+            </div>
+          </div>
+          <button id="btnJumpLatest" class="jump-latest">↓ 回到最新建议</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const BACKOFF_MS = [2000, 4000, 8000, 10000, 10000];
+    let ws = null;
+    let reconnectAttempt = 0;
+    let currentCallId = null;
+    let autoScroll = true;
+    let detailsExpanded = true;
+    let lastScenarioIdx = -1;
+    const cardMap = new Map();
+
+    const $ = (id) => document.getElementById(id);
+
+    const DIM_META = {
+      keyword: { label: '关键词', icon: '⚡' },
+      llm: { label: '大模型', icon: '✦' },
+      tone: { label: '语气', icon: '〰' },
+    };
+
+    const SCENARIOS = [
+      { id: 'scenario_a_conversion', cust: 'CUST-1001' },
+      { id: 'scenario_b_policy_boundary', cust: 'CUST-1002' },
+      { id: 'scenario_c_violation_transfer', cust: 'CUST-1003' },
+    ];
+
+    function sendWs(payload) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify(payload));
+      }
+    }
+
+    function connectWs() {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      ws = new WebSocket(`${proto}//${location.host}/ws/call`);
+      $('wsBadge').className = 'pill warn';
+      $('wsBadge').textContent = 'WS 连接中...';
+
+      ws.onopen = () => {
+        reconnectAttempt = 0;
+        $('wsBadge').className = 'pill ok';
+        $('wsBadge').textContent = 'WS 已连接';
+        $('aiStatusText').textContent = '静默旁听 · 强制伴随在线';
+        $('btnManualRetry').style.display = 'none';
+      };
+
+      ws.onmessage = (evt) => {
+        const msg = JSON.parse(evt.data);
+        handleServerEvent(msg);
+      };
+
+      ws.onclose = () => {
+        $('wsBadge').className = 'pill danger';
+        $('wsBadge').textContent = 'AI 助手正在重连';
+        // Preserve existing cards on disconnect per PRD
+        if (reconnectAttempt < BACKOFF_MS.length) {
+          const wait = BACKOFF_MS[reconnectAttempt++];
+          $('aiStatusText').textContent = `AI 助手正在重连（第 ${reconnectAttempt}/5 次，${wait/1000}s 后重试，通话不受影响）`;
+          setTimeout(connectWs, wait);
+        } else {
+          $('aiStatusText').textContent = 'AI 助手暂时离线（通话不受影响）';
+          $('btnManualRetry').style.display = 'inline-block';
+        }
+      };
+    }
+
+    function resetWorkbenchUI(msg) {
+      currentCallId = msg.call_id;
+      $('callIdLabel').textContent = `Call: ${msg.call_id}`;
+      $('llmBadge').textContent = msg.llm_mode === 'byom_remote' ? '内部大模型 BYOM' : '本地零密钥引擎';
+      updateScoreUI(msg.score ?? 100);
+      ['dimKeyword', 'dimLlm', 'dimTone'].forEach((id) => $(id).classList.remove('hit'));
+      $('deductionList').innerHTML = '<div id="deductionEmpty" style="font-size:12px;color:var(--text-sub);">当前暂无违规扣分记录（左声道独立监测中）</div>';
+      $('asrBox').innerHTML = '';
+      $('aiFeed').innerHTML = '<div id="feedEmpty" style="font-size:12px;color:var(--text-sub);text-align:center;margin:auto;">新通话已接通，AI 副驾驶静默旁听中...</div>';
+      cardMap.clear();
+      $('transferBanner').classList.remove('active');
+      $('muteBadge').className = 'pill ok';
+      $('muteBadge').textContent = '坐席麦克风正常';
+      $('silenceBadge').textContent = '客户静音 0.0s / 10s';
+      $('btnHangup').disabled = true;
+      $('btnHangup').textContent = '挂断（需客户静音满 10s）';
+      updateCrmUI(msg.crm, msg.identity_status);
+    }
+
+    function updateCrmUI(crm, status) {
+      if (!crm) return;
+      $('crmName').textContent = crm.name;
+      $('crmPhone').textContent = crm.phone_masked;
+      $('crmBilling').textContent = crm.billing_status;
+      $('crmTotal').textContent = crm.total_loan;
+      $('crmDue').textContent = crm.current_due;
+      $('crmPref').textContent = crm.consumption_preference;
+      const badge = $('identityBadge');
+      if (status === 'VERIFIED') {
+        badge.className = 'pill ok';
+        badge.textContent = '口语核实通过（本人）';
+      } else if (status === 'FAMILY_PROXY') {
+        badge.className = 'pill danger';
+        badge.textContent = '家人/第三方代接（禁推产品）';
+      } else {
+        badge.className = 'pill warn';
+        badge.textContent = '身份未核实（金额已脱敏）';
+      }
+    }
+
+    function updateScoreUI(score) {
+      const el = $('scoreVal');
+      el.textContent = score;
+      el.className = 'score-value' + (score <= 30 ? ' danger' : score <= 70 ? ' warn' : '');
+    }
+
+    function appendAsr(msg) {
+      const box = $('asrBox');
+      const isAgent = msg.channel === 'left_agent';
+      const row = document.createElement('div');
+      row.className = 'asr-row ' + (isAgent ? 'agent' : 'customer');
+      row.innerHTML = `
+        <div class="asr-bubble">
+          <div class="asr-meta">${isAgent ? '坐席（左声道）' : '客户（右声道）'}</div>
+          <div>${escapeHtml(msg.text)}</div>
+        </div>`;
+      box.appendChild(row);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function appendDeduction(msg) {
+      updateScoreUI(msg.score);
+      const dimId = msg.dimension === 'keyword' ? 'dimKeyword' : msg.dimension === 'llm' ? 'dimLlm' : 'dimTone';
+      $(dimId).classList.add('hit');
+      const empty = $('deductionEmpty');
+      if (empty) empty.remove();
+      const meta = DIM_META[msg.dimension] || { label: msg.dimension, icon: '•' };
+      const item = document.createElement('div');
+      item.className = 'deduction-item';
+      item.innerHTML = `
+        <span><strong>${meta.icon} ${meta.label}</strong> · ${escapeHtml(msg.rule_title)}</span>
+        <strong style="color:var(--danger);white-space:nowrap;">-${msg.points} 分 (${msg.latency_ms}ms)</strong>`;
+      $('deductionList').prepend(item);
+    }
+
+    function scrollFeedIfPinned() {
+      const feed = $('aiFeed');
+      if (autoScroll) {
+        feed.scrollTo({ top: feed.scrollHeight, behavior: 'smooth' });
+      } else {
+        $('btnJumpLatest').classList.add('show');
+      }
+    }
+
+    function handleServerEvent(msg) {
+      switch (msg.type) {
+        case 'call.started':
+          resetWorkbenchUI(msg);
+          break;
+        case 'asr.update':
+          appendAsr(msg);
+          break;
+        case 'identity.updated':
+          updateCrmUI(msg.crm, msg.identity_status);
+          break;
+        case 'score.deduct':
+          appendDeduction(msg);
+          break;
+        case 'card.thinking': {
+          const empty = $('feedEmpty');
+          if (empty) empty.remove();
+          const card = document.createElement('div');
+          const cls = msg.verdict || msg.card_type || '';
+          card.className = `ai-card ${cls}`;
+          card.innerHTML = `
+            <div class="card-head">
+              <span>${escapeHtml(msg.title)}</span>
+              <span class="pill">思考输出中...</span>
+            </div>
+            <div class="card-body"></div>
+            <div class="card-foot">
+              <span>${escapeHtml(msg.source || 'AI 副驾驶')}</span>
+              <span class="card-lat">流式生成中</span>
+            </div>`;
+          $('aiFeed').appendChild(card);
+          cardMap.set(msg.card_id, card);
+          scrollFeedIfPinned();
+          break;
+        }
+        case 'card.delta': {
+          const card = cardMap.get(msg.card_id);
+          if (card) {
+            card.querySelector('.card-body').textContent += msg.delta;
+            scrollFeedIfPinned();
+          }
+          break;
+        }
+        case 'card.done': {
+          const card = cardMap.get(msg.card_id);
+          if (card) {
+            card.querySelector('.card-body').textContent = msg.content;
+            const badge = card.querySelector('.pill');
+            if (badge) {
+              badge.textContent = msg.verdict === 'allow' ? '制度允许' : msg.verdict === 'deny' ? '制度禁止' : msg.verdict === 'fallback' ? '防胡编兜底' : '实时建议';
+              badge.className = 'pill ' + (msg.verdict === 'allow' ? 'ok' : msg.verdict === 'deny' ? 'danger' : msg.verdict === 'fallback' ? 'warn' : '');
+            }
+            card.querySelector('.card-lat').textContent = `耗时 ${msg.latency_ms}ms`;
+            scrollFeedIfPinned();
+          }
+          break;
+        }
+        case 'silence.progress':
+          $('silenceBadge').textContent = `客户静音 ${msg.seconds}s / 10s`;
+          $('btnHangup').disabled = !msg.hangup_unlocked;
+          $('btnHangup').textContent = msg.hangup_unlocked ? '挂断通话（已解锁）' : '挂断（需客户静音满 10s）';
+          break;
+        case 'transfer.start':
+          $('transferBanner').classList.add('active');
+          $('transferCountdown').textContent = `${msg.countdown_s}s`;
+          $('muteBadge').className = 'pill danger';
+          $('muteBadge').textContent = '坐席已单向静音';
+          $('btnHangup').disabled = true;
+          $('btnHangup').textContent = '转接倒计时锁定中';
+          appendAsr({ channel: 'right_customer', text: `【AI 语音播报】${msg.announcement}` });
+          break;
+        case 'transfer.tick':
+          $('transferCountdown').textContent = `${msg.remaining_s}s`;
+          break;
+        case 'ai.status':
+          $('aiStatusText').textContent = msg.message || msg.status;
+          $('btnManualRetry').style.display = msg.status === 'offline_degraded' ? 'inline-block' : 'none';
+          break;
+        case 'hangup.rejected':
+          alert(msg.reason);
+          break;
+        case 'call.ended':
+          $('aiStatusText').textContent = `通话已结束并入库（${msg.call_end_reason}）`;
+          $('btnHangup').disabled = true;
+          $('btnHangup').textContent = '通话已结束';
+          break;
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    // Scroll tracking for auto-scroll & jump-to-latest
+    $('aiFeed').addEventListener('scroll', () => {
+      const f = $('aiFeed');
+      const atBottom = f.scrollHeight - f.scrollTop - f.clientHeight < 36;
+      autoScroll = atBottom;
+      if (atBottom) $('btnJumpLatest').classList.remove('show');
+    });
+    $('btnJumpLatest').onclick = () => {
+      autoScroll = true;
+      $('aiFeed').scrollTo({ top: $('aiFeed').scrollHeight, behavior: 'smooth' });
+      $('btnJumpLatest').classList.remove('show');
+    };
+
+    // UI Controls
+    $('btnToggleSim').onclick = () => $('simSidebar').classList.toggle('collapsed');
+    $('btnToggleDetails').onclick = () => {
+      detailsExpanded = !detailsExpanded;
+      $('deductionList').classList.toggle('hidden', !detailsExpanded);
+      $('btnToggleDetails').textContent = detailsExpanded ? '隐藏明细' : '展开明细';
+    };
+    $('btnNewCall').onclick = () => sendWs({ type: 'call.start' });
+    $('btnHangup').onclick = () => sendWs({ type: 'agent.try_hangup' });
+    $('btnManualRetry').onclick = () => sendWs({ type: 'fault.ai_reconnect' });
+
+    // Scenario buttons
+    $('btnPlayRandom').onclick = () => {
+      let idx = Math.floor(Math.random() * SCENARIOS.length);
+      if (idx === lastScenarioIdx) idx = (idx + 1) % SCENARIOS.length;
+      lastScenarioIdx = idx;
+      const sc = SCENARIOS[idx];
+      sendWs({ type: 'scenario.play', scenario: sc.id, customer_id: sc.cust });
+    };
+    document.querySelectorAll('[data-scenario]').forEach((btn) => {
+      btn.onclick = () => sendWs({
+        type: 'scenario.play',
+        scenario: btn.dataset.scenario,
+        customer_id: btn.dataset.cust,
+      });
+    });
+
+    // Quick injection buttons
+    $('btnQuickVerify').onclick = () => {
+      sendWs({ type: 'asr', channel: 'left_agent', is_final: true, text: '您好，请问您是本人吗？' });
+      setTimeout(() => sendWs({ type: 'asr', channel: 'right_customer', is_final: true, text: '是的，我就是本人。' }), 500);
+    };
+    $('btnQuickProxy').onclick = () => {
+      sendWs({ type: 'asr', channel: 'right_customer', is_final: true, text: '不是本人，我是他爱人。他那个分期利率和套餐怎么算？' });
+    };
+    $('btnQuickCustSwear').onclick = () => {
+      sendWs({ type: 'asr', channel: 'right_customer', is_final: true, text: '你们这帮骗子听不懂人话吗，滚蛋！', tone: 'angry_shout' });
+    };
+    $('btnQuickAgentViolate').onclick = () => {
+      sendWs({ type: 'asr', channel: 'left_agent', is_final: true, text: '你听不懂人话吗，不还钱我就打给你单位领导！', tone: 'angry_shout' });
+    };
+    $('btnQuickFallback').onclick = () => {
+      sendWs({ type: 'asr', channel: 'right_customer', is_final: true, text: '我听说可以申请免息延期三年后再还，有这个政策吗？' });
+    };
+    $('btnSimSilence').onclick = () => sendWs({ type: 'silence.update', right_silence_s: 10.2 });
+    $('btnSimDisconnect').onclick = () => sendWs({ type: 'fault.ai_disconnect', fail_attempts: 5 });
+    $('btnSimReconnect').onclick = () => sendWs({ type: 'fault.ai_reconnect' });
+    $('btnSimCustHangup').onclick = () => sendWs({ type: 'customer.hangup' });
+
+    // Audit JSON Modal
+    $('btnViewAudit').onclick = async () => {
+      $('auditModal').classList.remove('hidden');
+      $('auditJson').textContent = '正在从 SQLite 审计库读取...';
+      try {
+        const res = await fetch(`/api/calls/${encodeURIComponent(currentCallId || '')}`);
+        const data = await res.json();
+        $('auditJson').textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        $('auditJson').textContent = '读取失败：' + err;
+      }
+    };
+    $('btnCloseAudit').onclick = () => $('auditModal').classList.add('hidden');
+
+    // Microphone permission & live level meter
+    $('btnMicSkip').onclick = () => {
+      $('micModal').classList.add('hidden');
+      $('micStatusText').textContent = '麦克风：模拟演练模式';
+    };
+    $('btnMicGrant').onclick = async () => {
+      $('micModal').classList.add('hidden');
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        $('micStatusText').textContent = '麦克风：已授权（实时采集）';
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const analyser = ctx.createAnalyser();
+        ctx.createMediaStreamSource(stream).connect(analyser);
+        const buf = new Uint8Array(analyser.frequencyBinCount);
+        const tick = () => {
+          analyser.getByteFrequencyData(buf);
+          const avg = buf.reduce((a, b) => a + b, 0) / buf.length;
+          $('micFill').style.width = Math.min(100, Math.max(8, avg * 1.4)) + '%';
+          requestAnimationFrame(tick);
+        };
+        tick();
+      } catch {
+        $('micStatusText').textContent = '麦克风：授权受限（已降级模拟）';
+      }
+    };
+
+    connectWs();
+  </script>
+</body>
+</html>

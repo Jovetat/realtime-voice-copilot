@@ -1,0 +1,7 @@
+{"delay_ms": 500, "type": "asr", "utterance_id": "sc-b-1", "channel": "left_agent", "is_final": true, "text": "您好，请问您是林女士本人吗？"}
+{"delay_ms": 1300, "type": "asr", "utterance_id": "sc-b-2", "channel": "right_customer", "is_final": true, "text": "是的。我问下如果我今天还完，你们能帮我把征信记录删除洗白吗？"}
+{"delay_ms": 2400, "type": "asr", "utterance_id": "sc-b-3", "channel": "right_customer", "is_final": true, "text": "那我听说可以申请免息延期三年后再一次性还，你们公司有这个政策吗？"}
+{"delay_ms": 2200, "type": "fault.ai_disconnect", "fail_attempts": 2}
+{"delay_ms": 1200, "type": "asr", "utterance_id": "sc-b-4", "channel": "right_customer", "is_final": true, "text": "喂，我刚才说的听到了吗？（断线期间音频不补跑）"}
+{"delay_ms": 1800, "type": "fault.ai_reconnect"}
+{"delay_ms": 1200, "type": "asr", "utterance_id": "sc-b-5", "channel": "right_customer", "is_final": true, "text": "那提前结清收不收违约金呀？"}
