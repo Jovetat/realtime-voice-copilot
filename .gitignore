@@ -1,0 +1,30 @@
+# macOS
+.DS_Store
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Node / Frontend
+node_modules/
+dist/
+build/
+.next/
+
+# Audio / Logs / Local Data
+*.wav
+*.mp3
+*.pcm
+*.log
+logs/
+tmp/

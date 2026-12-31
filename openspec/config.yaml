@@ -1,0 +1,24 @@
+schema: spec-driven
+
+context: |
+  Project: Realtime Voice Copilot (实时语音客服助手 MVP)
+  Methodology: Spec-Driven Development (SDD) via OpenSpec
+  Core Positioning:
+    - Human-led semi-realtime copilot inside live agent-customer call rooms (Silent Mode by default).
+    - Pillar 1: Real-time compliance monitoring and risk alerting.
+    - Pillar 2: Real-time agent assist (script suggestions, product recommendations, knowledge retrieval & explanation).
+    - Fault tolerance: Loosely coupled, non-blocking sidecar architecture; AI failures must never impact the active call.
+  Privacy & Performance Constraints:
+    - Bring Your Own Model (internal LLM API / on-prem models only; no vendor lock-in).
+    - Target end-to-end response latency <= 800ms (fast keyword path + parallel LLM path).
+
+rules:
+  proposal:
+    - Clearly state business value, scope boundary, and non-goals for the MVP loop.
+  specs:
+    - Use verifiable, unambiguous requirements (RFC 2119 style: MUST / SHOULD / MAY) and explicit Given/When/Then scenarios.
+    - Specs must be self-contained so an AI coding agent can implement the full closed-loop MVP solely from openspec/.
+  design:
+    - Explicitly document failure modes, fallback behavior, latency budgets, and data privacy boundaries.
+  tasks:
+    - Break implementation into small, independently verifiable milestones covering prototype, demo, and core services.
