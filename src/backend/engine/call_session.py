@@ -110,10 +110,10 @@ class CallSessionEngine:
         self._deduction_count: int = 0
         self._faults: dict[str, dict[str, Any]] = {}
 
-        # Snapshot buffers for seamless WebSocket resume (preserves existing cards/deductions)
-        self.history_asr: list[dict[str, Any]] = []
-        self.history_deductions: list[dict[str, Any]] = []
-        self.history_cards: list[dict[str, Any]] = []
+        # Bounded snapshot buffers for seamless WebSocket resume (memory-safe)
+        self.history_asr: collections.deque[dict[str, Any]] = collections.deque(maxlen=100)
+        self.history_deductions: collections.deque[dict[str, Any]] = collections.deque(maxlen=100)
+        self.history_cards: collections.deque[dict[str, Any]] = collections.deque(maxlen=100)
 
     def bind_emit(self, emit: EmitCallback) -> None:
         """Re-bind WebSocket emit callback after network reconnect without losing call state."""
@@ -133,9 +133,9 @@ class CallSessionEngine:
             "hangup_unlocked": self.hangup_unlocked,
             "llm_mode": "byom_remote" if self.llm.use_remote else "local_fallback",
             "asr_mode": "plugin_remote" if self.asr.use_remote else "mock_or_ws_text",
-            "history_asr": self.history_asr[-40:],
-            "history_deductions": self.history_deductions,
-            "history_cards": self.history_cards,
+            "history_asr": list(self.history_asr)[-40:],
+            "history_deductions": list(self.history_deductions),
+            "history_cards": list(self.history_cards),
         }
 
     async def cancel_all_tasks(self) -> None:
@@ -489,10 +489,10 @@ class CallSessionEngine:
         if not cleaned or cleaned in ("嗯", "啊", "哦", "嗯啊哦"):
             return
 
-        if is_final:
-            self._context_window.append({"utterance_id": utterance_id, "channel": channel, "text": raw_text})
-
         redacted_text, restore_map = normalize_and_redact(raw_text)
+        # Store strictly redacted text in multi-turn context window so raw PII NEVER reaches LLM
+        if is_final:
+            self._context_window.append({"utterance_id": utterance_id, "channel": channel, "text": redacted_text})
         if restore_map:
             self.audit.enqueue(
                 "inference_log",

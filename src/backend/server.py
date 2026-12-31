@@ -6,6 +6,7 @@ import asyncio
 import base64
 import hashlib
 import json
+import re
 import struct
 from urllib.parse import parse_qs, urlparse
 from typing import Any
@@ -20,6 +21,8 @@ from .storage.models import fetch_call_audit, list_recent_calls
 
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 FRONTEND_INDEX = PROJECT_ROOT / "src" / "frontend" / "index.html"
+MAX_WS_FRAME_BYTES = 1 * 1024 * 1024  # 1 MB hard DoS limit per WS frame
+CALL_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
 def _ws_encode_frame(payload: bytes, opcode: int = 0x1) -> bytes:
@@ -39,17 +42,22 @@ def _ws_encode_frame(payload: bytes, opcode: int = 0x1) -> bytes:
 async def _ws_read_frame(reader: asyncio.StreamReader) -> tuple[int, bytes] | None:
     try:
         head = await reader.readexactly(2)
-    except asyncio.IncompleteReadError:
+    except (asyncio.IncompleteReadError, ConnectionResetError, BrokenPipeError, OSError):
         return None
     opcode = head[0] & 0x0F
     masked = (head[1] & 0x80) != 0
     length = head[1] & 0x7F
-    if length == 126:
-        length = struct.unpack("!H", await reader.readexactly(2))[0]
-    elif length == 127:
-        length = struct.unpack("!Q", await reader.readexactly(8))[0]
-    mask_key = await reader.readexactly(4) if masked else b""
-    data = await reader.readexactly(length)
+    try:
+        if length == 126:
+            length = struct.unpack("!H", await reader.readexactly(2))[0]
+        elif length == 127:
+            length = struct.unpack("!Q", await reader.readexactly(8))[0]
+        if length > MAX_WS_FRAME_BYTES:
+            return (0x8, b"frame_too_large")
+        mask_key = await reader.readexactly(4) if masked else b""
+        data = await reader.readexactly(length)
+    except (asyncio.IncompleteReadError, ConnectionResetError, BrokenPipeError, OSError):
+        return None
     if masked:
         data = bytes(b ^ mask_key[i % 4] for i, b in enumerate(data))
     return opcode, data
@@ -91,8 +99,9 @@ def audit_record_to_benchmark_case(audit: dict[str, Any]) -> dict[str, Any]:
 
 
 class CopilotServer:
-    def __init__(self, settings: Settings = SETTINGS) -> None:
+    def __init__(self, settings: Settings = SETTINGS, session_resume_ttl_s: float = 60.0) -> None:
         self.settings = settings
+        self.session_resume_ttl_s = session_resume_ttl_s
         self.assets = MockAssets(settings.data_dir)
         self.audit = AsyncAuditWriter(settings.db_path)
         self.audio_store = LocalAudioStore(settings.audio_dir)
@@ -100,6 +109,8 @@ class CopilotServer:
         self.logger = StructuredLogger(settings.log_dir)
         # Active call sessions indexed by call_id so WS reconnect resumes seamlessly
         self._sessions: dict[str, CallSessionEngine] = {}
+        # Grace-period expiry tasks to evict abandoned disconnected sessions (prevents memory leaks)
+        self._reaper_tasks: dict[str, asyncio.Task[None]] = {}
         self._server: asyncio.AbstractServer | None = None
 
     async def start(self) -> None:
@@ -122,6 +133,12 @@ class CopilotServer:
         )
 
     async def stop(self) -> None:
+        for task in list(self._reaper_tasks.values()):
+            if not task.done():
+                task.cancel()
+        if self._reaper_tasks:
+            await asyncio.gather(*self._reaper_tasks.values(), return_exceptions=True)
+        self._reaper_tasks.clear()
         for sess in list(self._sessions.values()):
             await sess.cancel_all_tasks()
         self._sessions.clear()
@@ -129,6 +146,28 @@ class CopilotServer:
             self._server.close()
             await self._server.wait_closed()
         await self.audit.stop()
+
+    def _schedule_session_reap(self, call_id: str) -> None:
+        self._cancel_session_reap(call_id)
+
+        async def _reap() -> None:
+            try:
+                await asyncio.sleep(self.session_resume_ttl_s)
+                sess = self._sessions.pop(call_id, None)
+                if sess and sess.call_active:
+                    self.logger.log("ws.session_expired_evicted", level="WARN", call_id=call_id, stage="memory_guard")
+                    await sess._end_call("SYSTEM_ERROR_OR_FORCE_CLOSE")
+            except asyncio.CancelledError:
+                return
+            finally:
+                self._reaper_tasks.pop(call_id, None)
+
+        self._reaper_tasks[call_id] = asyncio.create_task(_reap())
+
+    def _cancel_session_reap(self, call_id: str) -> None:
+        task = self._reaper_tasks.pop(call_id, None)
+        if task and not task.done():
+            task.cancel()
 
     async def _handle_connection(
         self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
@@ -194,6 +233,9 @@ class CopilotServer:
                 await self._send_http(writer, 200, "application/json; charset=utf-8", json.dumps({"calls": calls}, ensure_ascii=False).encode("utf-8"))
             elif method == "GET" and path.startswith("/api/calls/") and path.endswith("/export-benchmark"):
                 call_id = path[len("/api/calls/") : -len("/export-benchmark")]
+                if not CALL_ID_RE.match(call_id):
+                    await self._send_http(writer, 400, "application/json; charset=utf-8", b'{"error":"invalid_call_id"}')
+                    return
                 await self.audit.flush(timeout_s=0.5)
                 data = fetch_call_audit(self.settings.db_path, call_id)
                 if data is None:
@@ -203,6 +245,9 @@ class CopilotServer:
                     await self._send_http(writer, 200, "application/json; charset=utf-8", json.dumps(case, ensure_ascii=False).encode("utf-8"))
             elif method == "GET" and path.startswith("/api/calls/"):
                 call_id = path.split("/api/calls/", 1)[1]
+                if not CALL_ID_RE.match(call_id):
+                    await self._send_http(writer, 400, "application/json; charset=utf-8", b'{"error":"invalid_call_id"}')
+                    return
                 await self.audit.flush(timeout_s=0.5)
                 data = fetch_call_audit(self.settings.db_path, call_id)
                 if data is None:
@@ -231,12 +276,15 @@ class CopilotServer:
     async def _send_http(
         self, writer: asyncio.StreamWriter, status: int, content_type: str, body: bytes
     ) -> None:
-        reason = {200: "OK", 404: "Not Found", 500: "Internal Server Error"}.get(status, "OK")
+        reason = {200: "OK", 400: "Bad Request", 404: "Not Found", 500: "Internal Server Error"}.get(status, "OK")
         header = (
             f"HTTP/1.1 {status} {reason}\r\n"
             f"Content-Type: {content_type}\r\n"
             f"Content-Length: {len(body)}\r\n"
             f"Cache-Control: no-cache\r\n"
+            f"X-Content-Type-Options: nosniff\r\n"
+            f"X-Frame-Options: DENY\r\n"
+            f"Referrer-Policy: no-referrer\r\n"
             f"Connection: close\r\n\r\n"
         ).encode("utf-8")
         writer.write(header + body)
@@ -274,9 +322,11 @@ class CopilotServer:
                     pass
 
         # Resume existing active call session on network reconnect (preserves score & cards!)
-        existing = self._sessions.get(resume_call_id) if resume_call_id else None
+        safe_resume_id = resume_call_id if (resume_call_id and CALL_ID_RE.match(resume_call_id)) else None
+        existing = self._sessions.get(safe_resume_id) if safe_resume_id else None
         if existing and existing.call_active:
             session = existing
+            self._cancel_session_reap(session.call_id)
             session.bind_emit(emit)
             self.logger.log("ws.session_resumed", call_id=session.call_id, stage="resilience")
             await emit(session.get_resume_snapshot())
@@ -299,7 +349,9 @@ class CopilotServer:
                 if frame is None:
                     break
                 opcode, data = frame
-                if opcode == 0x8:  # Close
+                if opcode == 0x8:  # Close (or oversized frame rejected)
+                    if data == b"frame_too_large":
+                        self.logger.log("ws.frame_too_large_rejected", level="WARN", call_id=session.call_id, stage="security")
                     break
                 if opcode == 0x9:  # Ping -> Pong
                     async with write_lock:
@@ -314,11 +366,15 @@ class CopilotServer:
                     old_id = session.call_id
                     await session.handle_client_message(msg)
                     if session.call_id != old_id:
+                        self._cancel_session_reap(old_id)
                         self._sessions.pop(old_id, None)
                         self._sessions[session.call_id] = session
         finally:
-            # Keep active session alive briefly for reconnect resume; prune ended sessions
-            if not session.call_active:
+            # Schedule TTL eviction if call is still active; immediately prune if ended
+            if session.call_active:
+                self._schedule_session_reap(session.call_id)
+            else:
+                self._cancel_session_reap(session.call_id)
                 self._sessions.pop(session.call_id, None)
             writer.close()
 

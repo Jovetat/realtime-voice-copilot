@@ -801,6 +801,18 @@
           $('aiStatusText').textContent = 'AI 助手重连成功 · 原通话状态已无缝恢复';
           updateScoreUI(msg.score ?? 100);
           updateCrmUI(msg.crm, msg.identity_status);
+          $('silenceBadge').textContent = `客户静音 ${Number(msg.silence_seconds || 0).toFixed(1)}s / 10s`;
+          $('btnHangup').disabled = !msg.hangup_unlocked;
+          if (msg.agent_muted) {
+            $('muteBadge').className = 'pill danger';
+            $('muteBadge').textContent = '坐席已单向静音';
+          }
+          if (cardMap.size === 0 && Array.isArray(msg.history_cards) && msg.history_cards.length > 0) {
+            msg.history_cards.forEach((c) => {
+              handleServerEvent({ type: 'card.thinking', ...c });
+              handleServerEvent({ type: 'card.done', ...c });
+            });
+          }
           break;
         case 'asr.update':
           appendAsr(msg);

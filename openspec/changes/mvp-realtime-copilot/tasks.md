@@ -131,6 +131,8 @@
 ---
 
 ## Phase 5: 交付物核验与 OpenSpec 归档
-- [ ] **T5.1 核验交付物完整性**：确认 `openspec/`、`prototype/index.html`、`demo/`、`src/`、`benchmark/` 与 `README.md` 运行指引全部对齐。
-- [ ] **T5.2 诚实记录已验证项与未验证项**：在交付报告中明确区分“本地合成/Mock 语音回放验证结果”与“待接入真实 8kHz 电话线路实测项”，严禁混淆模拟指标与真实生产语音识别率。
-- [ ] **T5.3 归档变更**：验收通过后将本变更规范合并归档至 `openspec/changes/archive/`。
+- [x] **T5.1 核验交付物完整性**：已全面核验 `openspec/`、`prototype/index.html`、`demo/start.sh`、`src/`、`tests/`（含 `test_prd_acceptance.py` 与 `test_server_e2e.py`）、`benchmark/`（含 `backend_adapter.py` 与 `export_badcases.py`）与 `README.md` 全部对齐且安全加固完成。
+- [x] **T5.2 诚实记录已验证项与待接入实测项**：
+  - **已充分验证**：后端真实引擎三维度并行计分与防抖、左右声道隔离、0 分静音与转接闭环、10s 静音解锁挂断、家人代接禁推、RAG 防胡编兜底、ITN+PII 脱敏与多轮上下文零明文、Prompt Injection 防御、WS `session.resume` 无损重连、1MB 帧防 DoS 与 TTL 僵尸会话回收、SQLite 五表非阻塞审计落盘、结构化 JSONL 日志、五维 Benchmark 46 项门禁与内存收敛压测。
+  - **待填入线上凭据/接入真实线路后实测**：公司内部真实大模型 QPS/TTFT 压测、真实 8kHz 电信窄带录音 FunASR 识别率（WER/CER）、SenseVoice-Small 真实声学语气误报率、LiveKit WebRTC 真实双声道媒体流压测。
+- [ ] **T5.3 归档变更**：待线上实测通过后将本变更规范合并归档至 `openspec/changes/archive/`。

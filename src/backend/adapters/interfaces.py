@@ -5,8 +5,16 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import urllib.parse
 import urllib.request
 from abc import ABC, abstractmethod
+
+
+def _validate_http_url(url: str) -> str:
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise ValueError(f"Unsafe or invalid endpoint URL scheme: {parsed.scheme!r}")
+    return url
 from pathlib import Path
 from typing import Any, AsyncIterator
 
@@ -45,6 +53,7 @@ class PlugInAsrAdapter(AsrAdapter):
         )
 
     def _call_asr_sync(self, audio_bytes: bytes, channel: str, sample_rate: int) -> dict[str, Any]:
+        safe_url = _validate_http_url(self.settings.asr_api_url)
         payload = json.dumps(
             {
                 "model": self.settings.asr_model,
@@ -56,7 +65,7 @@ class PlugInAsrAdapter(AsrAdapter):
         headers = {"Content-Type": "application/json"}
         if self.settings.asr_api_key:
             headers["Authorization"] = f"Bearer {self.settings.asr_api_key}"
-        req = urllib.request.Request(self.settings.asr_api_url, data=payload, headers=headers, method="POST")
+        req = urllib.request.Request(safe_url, data=payload, headers=headers, method="POST")
         with urllib.request.urlopen(req, timeout=self.settings.asr_timeout_s) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             return {
@@ -188,7 +197,7 @@ class OpenAICompatibleLlmAdapter(LlmAdapter):
     def _remote_compliance_sync(
         self, redacted_text: str, identity_status: str, recent_context: list[dict[str, Any]]
     ) -> dict[str, Any] | None:
-        url = self.settings.llm_base_url.rstrip("/") + "/chat/completions"
+        url = _validate_http_url(self.settings.llm_base_url.rstrip("/") + "/chat/completions")
         sys_prompt = (
             "你是金融客服实时合规质检引擎。仅输出严格 JSON："
             '{"violated": true/false, "rule_id": "LLM-001|LLM-002|LLM-003|LLM-004", '
@@ -238,7 +247,7 @@ class OpenAICompatibleLlmAdapter(LlmAdapter):
             return None
 
     def _remote_sse_sync(self, prompt: str, recent_context: list[dict[str, Any]]):
-        url = self.settings.llm_base_url.rstrip("/") + "/chat/completions"
+        url = _validate_http_url(self.settings.llm_base_url.rstrip("/") + "/chat/completions")
         body = json.dumps(
             {
                 "model": self.settings.llm_model,

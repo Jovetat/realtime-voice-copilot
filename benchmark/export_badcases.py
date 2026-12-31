@@ -42,7 +42,17 @@ def main() -> None:
             if int(row.get("final_score", 100)) <= args.max_score:
                 call_ids.append(str(row["call_id"]))
 
+    existing_ids: set[str] = set()
+    if args.out.exists():
+        for raw in args.out.read_text(encoding="utf-8").splitlines():
+            if raw.strip():
+                try:
+                    existing_ids.add(str(json.loads(raw).get("case_id", "")))
+                except json.JSONDecodeError:
+                    continue
+
     exported = 0
+    skipped = 0
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("a", encoding="utf-8") as f:
         for cid in call_ids:
@@ -50,10 +60,14 @@ def main() -> None:
             if not audit:
                 continue
             case = audit_record_to_benchmark_case(audit)
+            if case["case_id"] in existing_ids:
+                skipped += 1
+                continue
+            existing_ids.add(case["case_id"])
             f.write(json.dumps(case, ensure_ascii=False) + "\n")
             exported += 1
 
-    print(f"[export_badcases] Exported {exported} call(s) -> {args.out}")
+    print(f"[export_badcases] Exported {exported} new call(s), skipped {skipped} duplicate(s) -> {args.out}")
 
 
 if __name__ == "__main__":

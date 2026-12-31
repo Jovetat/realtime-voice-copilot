@@ -17,8 +17,8 @@
 # 2. 运行五维 Benchmark 评测套件（直连真实后端引擎与 SQLite 审计库，共 46 项门禁校验）
 python3 -m benchmark.run_benchmark
 
-# 3. 运行 8 项 PRD 核心红线自动化验收测试（严格检查零资源泄漏）
-python3 -W error::ResourceWarning -m unittest tests/test_prd_acceptance.py -v
+# 3. 运行 11 项自动化验收测试（8 项 PRD 红线 + 3 项 HTTP/WS 安全、断线续传与僵尸会话回收 E2E，严格检查零资源泄漏）
+python3 -W error::ResourceWarning -m unittest discover -s tests -v
 ```
 
 ---

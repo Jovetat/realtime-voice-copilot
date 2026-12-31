@@ -33,8 +33,17 @@ python3 -m benchmark.run_benchmark --suite stability --soak-calls 500 --soak-con
 - `benchmark/reports/latest_report.md`（人类可读五维 Scorecard 与失败明细）
 - `benchmark/reports/latest_report.json`（机器可读，供 CI/CD 门禁卡点）
 
-## 3. 接入真实后端 / 内部大模型
+## 3. 被测目标与日志反哺 Bad-Case 飞轮
 
-`benchmark/agent_interface.py` 定义了统一的 `AgentUnderTest` 抽象接口：
-- 当前默认运行 `ReferenceBaselineAgent`（严格遵循 OpenSpec v1.0 契约的本地参考实现，用于验证评测集本身与基线门禁）。
-- Phase 2 后端引擎落地后，只需实现 `BackendAgentAdapter(AgentUnderTest)` 将事件流转发给真实 FastAPI/WebSocket 或公司内部 OpenAI-Compatible 模型服务，即可复用全部 46 项门禁零改动完成回归验收。
+`benchmark/agent_interface.py` 与 `benchmark/backend_adapter.py` 提供统一的 `AgentUnderTest` 抽象接口：
+- **默认模式（`--target backend`）**：直接驱动真实生产引擎 `src/backend/engine/call_session.py` + 真实 SQLite 五表审计库 + 结构化 JSONL 日志执行全部 46 项门禁校验。
+- **契约基线模式（`--target baseline`）**：运行离线 `ReferenceBaselineAgent` 用于快速横向对比。
+- **日志反哺测试集（Bad-Case 飞轮）**：使用 `export_badcases.py` 将线上或演示沉淀的 SQLite 通话记录一键导出为去重的 Benchmark JSONL 用例：
+
+```bash
+# 批量导出低分/异常通话（自动按 case_id 去重）
+python3 -m benchmark.export_badcases --max-score 80
+
+# 导出指定 call_id
+python3 -m benchmark.export_badcases --call-id CALL-1234ABCD
+```

@@ -1,6 +1,6 @@
 # Technical Design & Stack Selection: Realtime Voice Copilot (MVP)
 
-> Status: Draft v1.0 (Aligned with PRD v1.0 & Prototype v1.3)
+> Status: v1.1 Implemented & Audited (Aligned with PRD v1.0, Prototype v1.3 & Runnable MVP)
 > Last Updated: 2026-12-31
 
 ## 1. 设计目标与硬性约束
@@ -93,3 +93,27 @@
 2. **三维度准确率**：独立统计关键词 / 大模型 / 语气三个维度的 Recall、误报率（FPR）及单维度防抖有效性。
 3. **RAG 质量**：统计制度“允许/不允许”判断准确率与无依据问题拒答兜底率（目标 `100%` 不胡编）。
 4. **并发与内存稳定性**：压测不同基准模型（如 Qwen 7B vs 14B）在高并发下的 QPS 与 Worker RSS 曲线，作为模型迭代升级的客观依据。
+
+---
+
+## 7. MVP 零依赖可运行实现映射与 API 契约
+
+为支持无需复杂基础设施即可在任意 Python 3.10+ 环境一键验收与二次接入，当前 MVP 在严格保持生产可替换适配器边界的前提下落地如下：
+
+| 生产目标组件 | MVP 当前实现位置 | 切换至生产环境方式 |
+| :--- | :--- | :--- |
+| LiveKit WebRTC SFU | `src/backend/server.py`（原生 Asyncio RFC 6455 WebSocket + `session.resume` + 1MB 帧防 DoS + TTL 僵尸会话回收） | 挂载 `LiveKitTransport`，事件协议保持 100% 一致 |
+| FunASR 流式 ASR | `PlugInAsrAdapter`（`src/backend/adapters/interfaces.py`） | 在 `.env` 配置 `ASR_API_URL` / `ASR_API_KEY` 即刻生效 |
+| 内部 vLLM/SGLang LLM | `OpenAICompatibleLlmAdapter`（真 SSE `stream=true` + 20 轮脱敏上下文 + JSON 合规复核 + 零密钥降级） | 在 `.env` 配置 `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL` 即刻生效 |
+| Qdrant + BGE-M3 RAG | `LocalRagAdapter`（基于 `data/mock/policy_kb.json` + `< 0.55` 兜底阈值） | 替换 `RagAdapter.search()` 对接 Qdrant 混合检索 |
+| PostgreSQL + MinIO | `AsyncAuditWriter`（有界队列异步写 SQLite 5 表）+ `LocalAudioStore` + `StructuredLogger`（每日 JSONL 日志） | 替换数据库连接与 MinIO SDK |
+
+### 核心 HTTP & WebSocket 接口清单
+- `GET /`：v1.3 坐席工作台前端页面（`src/frontend/index.html`）
+- `WS /ws/call[?call_id=<id>]`：全双工实时事件流（支持断线携带 `call_id` 走 `call.resumed` 无损恢复）
+- `GET /api/health`：运行健康态、LLM/ASR 接入模式、活跃通话数与 `draining` 状态
+- `GET /api/scenarios`：3 套标准金融演示剧本与 CRM 画像
+- `GET /api/calls` & `GET /api/calls/<call_id>`：SQLite 五张审计表实时聚合查询
+- `GET /api/calls/<call_id>/export-benchmark`：一键导出指定通话为 Benchmark JSONL Bad-Case 用例
+- `GET /api/logs/recent`：最近 100 条结构化 JSONL 运行日志查询
+- `GET /metrics`：Prometheus 格式指标（活跃会话、丢帧数、RSS 内存、活跃协程数、滚动延迟）
