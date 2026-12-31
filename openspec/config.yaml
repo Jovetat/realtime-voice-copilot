@@ -1,24 +1,28 @@
 schema: spec-driven
 
 context: |
-  Project: Realtime Voice Copilot (实时语音客服助手 MVP)
+  Project: Realtime Voice Copilot (实时语音客服助手 — 全新独立项目 / MVP)
   Methodology: Spec-Driven Development (SDD) via OpenSpec
-  Core Positioning:
-    - Human-led semi-realtime copilot inside live agent-customer call rooms (Silent Mode by default).
-    - Pillar 1: Real-time compliance monitoring and risk alerting.
-    - Pillar 2: Real-time agent assist (script suggestions, product recommendations, knowledge retrieval & explanation).
-    - Fault tolerance: Loosely coupled, non-blocking sidecar architecture; AI failures must never impact the active call.
-  Privacy & Performance Constraints:
-    - Bring Your Own Model (internal LLM API / on-prem models only; no vendor lock-in).
-    - Target end-to-end response latency <= 800ms (fast keyword path + parallel LLM path).
+  Core Architecture & Positioning:
+    - Brand-new greenfield project (no dependency on or relation to any legacy asynchronous system).
+    - Human-led semi-realtime AI Agent inside live call rooms (Silent Mode by default; non-blocking sidecar).
+    - Real-time Pipeline: WebRTC Audio -> Streaming ASR -> Parallel [Keyword/Rule Matching] + [Internal LLM + RAG Knowledge Base].
+    - Pillar 1 (Compliance): Real-time detection of customer abuse, insults, and policy violations (with mocked regulations & keyword lists in MVP).
+    - Pillar 2 (Agent Assist): Real-time script suggestions, timely product recommendations, and knowledge retrieval/explanation (with mocked products & scripts in MVP).
+  Hard Constraints & Non-Functional Requirements:
+    - Tech Stack: Frontier, cutting-edge real-time voice stack (WebRTC SFU + parallel async AI pipeline).
+    - Latency: Absolute hard ceiling <= 8s (beyond 8s loses conversational value); engineering target <= 800ms (fast keyword path < 300ms).
+    - High Concurrency: Base model and serving engine MUST be chosen for high-concurrency throughput and low latency.
+    - Privacy & BYOM: Must use internal/self-hosted models or company-managed APIs (no vendor lock-in).
+    - Memory Growth Governance: Long-running WebRTC/Python/FFI sessions have known memory leak risks; memory budgeting, bounded buffers, task cancellation, and worker recycling MUST be designed and enforced from Day 1.
 
 rules:
   proposal:
-    - Clearly state business value, scope boundary, and non-goals for the MVP loop.
+    - Explicitly maintain three living sections: In-Scope (要做), Out-of-Scope / Non-Goals (不做), and Key Focus & Risk Mitigations (重点关注点).
   specs:
-    - Use verifiable, unambiguous requirements (RFC 2119 style: MUST / SHOULD / MAY) and explicit Given/When/Then scenarios.
-    - Specs must be self-contained so an AI coding agent can implement the full closed-loop MVP solely from openspec/.
+    - Use verifiable, unambiguous requirements (RFC 2119: MUST / SHOULD / MAY) and Given/When/Then acceptance criteria.
+    - Keep specs strictly self-contained so an AI coding agent can build and verify the closed-loop MVP solely from openspec/.
   design:
-    - Explicitly document failure modes, fallback behavior, latency budgets, and data privacy boundaries.
+    - Must include latency budget breakdown, high-concurrency scaling strategy, privacy boundaries, and explicit memory-growth mitigation plan.
   tasks:
-    - Break implementation into small, independently verifiable milestones covering prototype, demo, and core services.
+    - Break work into small, independently verifiable milestones covering SDD specs, interactive prototype, runnable MVP demo, and core services.
