@@ -25,7 +25,9 @@
 │   │   └── logging-benchmark/spec.md          # 全链路存库、通话结束状态枚举与自建 Benchmark 规范
 │   └── changes/                               # 变更提案与共识演进记录（含 archive/）
 │       └── mvp-realtime-copilot/
-│           └── proposal.md                    # MVP 共识文档（做什么 / 不做什么 / 重点关注与风险治理）
+│           ├── proposal.md                    # MVP 共识文档（做什么 / 不做什么 / 重点关注与风险治理）
+│           ├── design.md                      # 前沿技术选型、三路并行架构、延迟预算与内存治理设计
+│           └── tasks.md                       # 完整可执行开发与验收任务清单（含 Benchmark 与 8 条红线断言）
 ├── prototype/                                 # 产品交互原型（用于评审与可视化展示）
 ├── demo/                                      # 可运行的 MVP 演示应用（HTML / Web）
 └── src/                                       # 核心业务代码目录（严格依据 openspec/ 规范实现）
