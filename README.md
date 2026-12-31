@@ -20,8 +20,9 @@
 │   ├── specs/                                 # 系统基线规范（Source of Truth）
 │   │   ├── room-audio-pipeline/spec.md        # WebRTC 接入、流式 ASR、容错与内存增长治理规范
 │   │   ├── compliance-monitor/spec.md         # 实时合规检查、关键词+大模型并行与 Mock 制度规范
-│   │   ├── agent-assist/spec.md               # 实时话术、产品推荐、RAG 知识检索与 Silent Mode 规范
-│   │   └── privacy-security/spec.md           # 内部模型 API 解耦、PII 脱敏与企业安全规范
+│   │   ├── agent-assist/spec.md               # 实时话术、产品推荐、RAG 知识检索与流式卡片规范
+│   │   ├── privacy-security/spec.md           # 内部模型 API 解耦、PII 脱敏与企业安全规范
+│   │   └── logging-benchmark/spec.md          # 全链路存库、通话结束状态枚举与自建 Benchmark 规范
 │   └── changes/                               # 变更提案与共识演进记录（含 archive/）
 │       └── mvp-realtime-copilot/
 │           └── proposal.md                    # MVP 共识文档（做什么 / 不做什么 / 重点关注与风险治理）
