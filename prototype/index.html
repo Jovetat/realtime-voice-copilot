@@ -3,51 +3,58 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>实时语音客服工作台 · UI 原型 v1.2</title>
+  <title>实时语音客服工作台 · UI 原型 v1.3</title>
   <style>
     :root {
-      --bg-app: #F3F5F9;
-      --bg-surface: #FFFFFF;
-      --bg-sidebar: #F8FAFC;
-      --bg-muted: #F1F5F9;
+      /* Low-saturation, clear functional zoning palette */
+      --bg-sidebar: #ECEFF5;        /* 最左侧演练栏：低饱和冷雾灰 */
+      --bg-app: #F5F6F8;            /* 中间工作区底盘：柔和中性浅灰 */
+      --bg-surface: #FFFFFF;        /* 纯白主卡片 */
+      --bg-crm: #FAF9F5;            /* 客户画像卡：极淡暖米白，区分客户静态资料 */
+      --bg-crm-tile: #F3F1EA;       /* 客户画像内指标块 */
+      --bg-muted: #EEF1F6;
 
-      --border-subtle: #E6ECF4;
-      --border-default: #D5DFEC;
+      /* Dedicated low-saturation AI Agent zone */
+      --ai-shell-bg: #EAF0F9;       /* 右侧 AI 板块底盘：低饱和静谧灰蓝 */
+      --ai-header-bg: #F4F7FC;      /* AI 头部 */
+      --ai-compliance-bg: #F9FBFF;  /* 合规分卡片：雾白蓝 */
+      --ai-feed-bg: #E3EAF5;        /* 滑动窗口内底色，衬托纯白 AI 卡片 */
+      --ai-border: #D5DFEE;
 
-      --text-primary: #0F172A;
+      --border-subtle: #E3E8F0;
+      --border-default: #CFD8E6;
+
+      --text-primary: #1E293B;
       --text-secondary: #475569;
-      --text-tertiary: #94A3B8;
+      --text-tertiary: #8494A7;
 
-      --accent: #2563EB;
-      --accent-soft: #EFF6FF;
-      --accent-ring: rgba(37, 99, 235, 0.14);
+      --accent: #3B6FD8;            /* 低饱和沉稳蓝 */
+      --accent-soft: #EDF3FC;
+      --accent-ring: rgba(59, 111, 216, 0.14);
 
-      --ai-purple: #6366F1;
-      --ai-gradient: linear-gradient(135deg, #2563EB 0%, #6366F1 100%);
-      --ai-bg: linear-gradient(180deg, #F8FAFF 0%, #F4F6FD 100%);
-      --ai-border: #DCE4FA;
+      --ai-gradient: linear-gradient(135deg, #3B6FD8 0%, #5B6BC0 100%);
 
-      --success: #059669;
-      --success-soft: #ECFDF5;
+      --success: #2A8563;           /* 低饱和松石绿 */
+      --success-soft: #EAF5F0;
 
-      --warn: #D97706;
-      --warn-soft: #FFFBEB;
+      --warn: #B87320;              /* 低饱和琥珀棕 */
+      --warn-soft: #FBF4E8;
 
-      --danger: #DC2626;
-      --danger-soft: #FEF2F2;
+      --danger: #C24141;            /* 低饱和砖红 */
+      --danger-soft: #FBEFEF;
 
-      --indigo: #4F46E5;
-      --indigo-soft: #EEF2FF;
+      --indigo: #4E54B5;
+      --indigo-soft: #EEF0FA;
 
-      --teal: #0D9488;
-      --teal-soft: #F0FDFA;
+      --teal: #237A78;
+      --teal-soft: #EAF5F4;
 
       --radius-sm: 8px;
       --radius-md: 12px;
       --radius-lg: 16px;
       --radius-pill: 999px;
 
-      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.02);
+      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 3px 10px rgba(15, 23, 42, 0.025);
       --shadow-float: 0 8px 28px rgba(15, 23, 42, 0.10);
     }
 
@@ -65,17 +72,16 @@
 
     .tabular { font-variant-numeric: tabular-nums; }
 
-    /* General subtle scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 99px; }
-    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+    ::-webkit-scrollbar-thumb { background: #C2CDDC; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #98A9BF; }
 
     /* ================= 1. Left Collapsible Simulator Sidebar ================= */
     .sim-sidebar {
       width: 236px;
       background: var(--bg-sidebar);
-      border-right: 1px solid var(--border-subtle);
+      border-right: 1px solid var(--border-default);
       display: flex;
       flex-direction: column;
       flex-shrink: 0;
@@ -84,11 +90,7 @@
       z-index: 30;
     }
 
-    .sim-sidebar.collapsed {
-      width: 0;
-      border-right: none;
-      overflow: hidden;
-    }
+    .sim-sidebar.collapsed { width: 0; border-right: none; overflow: hidden; }
 
     .sim-sidebar-inner {
       width: 236px;
@@ -128,7 +130,7 @@
       width: 28px;
       height: 28px;
       border-radius: var(--radius-sm);
-      border: 1px solid var(--border-subtle);
+      border: 1px solid var(--border-default);
       background: var(--bg-surface);
       color: var(--text-secondary);
       display: inline-flex;
@@ -138,11 +140,7 @@
       transition: all 0.15s ease;
     }
 
-    .icon-btn:hover {
-      background: var(--bg-muted);
-      color: var(--text-primary);
-      border-color: var(--border-default);
-    }
+    .icon-btn:hover { background: var(--bg-muted); color: var(--text-primary); }
 
     .expand-handle {
       position: fixed;
@@ -167,11 +165,7 @@
       transition: all 0.18s ease;
     }
 
-    .expand-handle:hover {
-      color: var(--accent);
-      padding-left: 10px;
-    }
-
+    .expand-handle:hover { color: var(--accent); padding-left: 10px; }
     .sim-sidebar.collapsed + .expand-handle { display: flex; }
 
     .sim-group { margin-bottom: 16px; }
@@ -203,11 +197,7 @@
       transition: all 0.15s ease;
     }
 
-    .sim-action:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-      background: #FAFCFF;
-    }
+    .sim-action:hover { border-color: var(--accent); color: var(--accent); }
 
     .sim-action.primary {
       background: var(--accent);
@@ -215,28 +205,29 @@
       color: #fff;
       font-weight: 600;
       justify-content: center;
-      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.22);
+      box-shadow: 0 2px 8px rgba(59, 111, 216, 0.22);
     }
 
-    .sim-action.primary:hover { background: #1D4ED8; color: #fff; }
+    .sim-action.primary:hover { background: #2F5EC2; color: #fff; }
+    .sim-action.danger:hover { border-color: var(--danger); color: var(--danger); background: var(--danger-soft); }
 
-    .sim-action.danger:hover {
-      border-color: var(--danger);
-      color: var(--danger);
-      background: var(--danger-soft);
-    }
+    .sim-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
 
-    .sim-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      flex-shrink: 0;
+    .scenario-hint {
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px dashed var(--border-default);
+      border-radius: 6px;
+      padding: 6px 8px;
+      line-height: 1.45;
+      margin-top: 2px;
     }
 
     .sim-foot {
       margin-top: auto;
       padding-top: 12px;
-      border-top: 1px solid var(--border-subtle);
+      border-top: 1px solid var(--border-default);
       font-size: 11px;
       color: var(--text-tertiary);
       line-height: 1.5;
@@ -252,7 +243,7 @@
     }
 
     .topbar {
-      height: 56px;
+      height: 54px;
       background: var(--bg-surface);
       border-bottom: 1px solid var(--border-subtle);
       padding: 0 24px;
@@ -262,11 +253,7 @@
       flex-shrink: 0;
     }
 
-    .topbar-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
 
     .logo-mark {
       width: 28px;
@@ -281,22 +268,10 @@
       font-size: 12px;
     }
 
-    .app-title {
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--text-primary);
-    }
+    .app-title { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+    .app-sub { font-size: 12px; color: var(--text-tertiary); }
 
-    .app-sub {
-      font-size: 12px;
-      color: var(--text-tertiary);
-    }
-
-    .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
 
     .pill-subtle {
       display: inline-flex;
@@ -310,16 +285,8 @@
       font-weight: 500;
     }
 
-    .pill-subtle.mic-ok {
-      background: var(--success-soft);
-      color: var(--success);
-    }
-
-    .pill-subtle.mic-demo {
-      background: var(--warn-soft);
-      color: var(--warn);
-      cursor: pointer;
-    }
+    .pill-subtle.mic-ok { background: var(--success-soft); color: var(--success); }
+    .pill-subtle.mic-demo { background: var(--warn-soft); color: var(--warn); cursor: pointer; }
 
     /* ================= 3. Balanced 2-Pane Workspace (50% / 50%) ================= */
     .workspace {
@@ -327,15 +294,15 @@
       display: grid;
       grid-template-columns: 50% 50%;
       gap: 20px;
-      padding: 18px 22px;
+      padding: 16px 22px;
       min-height: 0;
     }
 
-    /* ================= Left Pane: Call + CRM + Compact ASR + Toolbar ================= */
+    /* ================= Left Pane: Call + Warm CRM + Compact ASR + Toolbar ================= */
     .call-pane {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 13px;
       min-height: 0;
     }
 
@@ -350,7 +317,7 @@
       background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-lg);
-      padding: 14px 16px;
+      padding: 13px 15px;
       box-shadow: var(--shadow-card);
       display: flex;
       align-items: center;
@@ -364,14 +331,14 @@
     }
 
     .person-card.muted {
-      border-color: #FCA5A5;
+      border-color: #E8B4B4;
       background: var(--danger-soft);
     }
 
     .avatar-wrap {
-      width: 50px;
-      height: 50px;
-      border-radius: 14px;
+      width: 48px;
+      height: 48px;
+      border-radius: 13px;
       overflow: hidden;
       flex-shrink: 0;
       display: flex;
@@ -380,8 +347,7 @@
       background: var(--accent-soft);
     }
 
-    .avatar-wrap.customer-bg { background: #F1F5F9; }
-
+    .avatar-wrap.customer-bg { background: #EEF1F6; }
     .person-details { flex: 1; min-width: 0; }
 
     .person-role-row {
@@ -392,7 +358,7 @@
       margin-bottom: 2px;
     }
 
-    .person-name { font-size: 14.5px; font-weight: 600; color: var(--text-primary); }
+    .person-name { font-size: 14px; font-weight: 600; color: var(--text-primary); }
 
     .channel-chip {
       font-size: 10.5px;
@@ -404,45 +370,24 @@
     }
 
     .channel-chip.muted { background: var(--danger); color: #fff; }
+    .person-sub { font-size: 11.5px; color: var(--text-tertiary); margin-bottom: 6px; }
 
-    .person-sub { font-size: 12px; color: var(--text-tertiary); margin-bottom: 7px; }
-
-    .wave-inline {
-      display: flex;
-      align-items: center;
-      gap: 3px;
-      height: 12px;
-    }
-
-    .wave-inline span {
-      width: 3px;
-      height: 4px;
-      border-radius: 2px;
-      background: #CBD5E1;
-      transition: height 0.12s ease;
-    }
-
-    .person-card.speaking .wave-inline span {
-      background: var(--accent);
-      animation: wave-anim 0.85s infinite ease-in-out;
-    }
-
+    .wave-inline { display: flex; align-items: center; gap: 3px; height: 12px; }
+    .wave-inline span { width: 3px; height: 4px; border-radius: 2px; background: #CBD5E1; transition: height 0.12s ease; }
+    .person-card.speaking .wave-inline span { background: var(--accent); animation: wave-anim 0.85s infinite ease-in-out; }
     .person-card.speaking .wave-inline span:nth-child(2) { animation-delay: 0.15s; }
     .person-card.speaking .wave-inline span:nth-child(3) { animation-delay: 0.3s; }
     .person-card.speaking .wave-inline span:nth-child(4) { animation-delay: 0.45s; }
     .person-card.speaking .wave-inline span:nth-child(5) { animation-delay: 0.2s; }
 
-    @keyframes wave-anim {
-      0%, 100% { height: 4px; }
-      50% { height: 12px; }
-    }
+    @keyframes wave-anim { 0%, 100% { height: 4px; } 50% { height: 12px; } }
 
-    /* Customer CRM Profile Card */
+    /* Warm-tinted CRM Profile Card for clear visual separation */
     .crm-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
+      background: var(--bg-crm);
+      border: 1px solid #EAE6DC;
       border-radius: var(--radius-lg);
-      padding: 15px 18px;
+      padding: 14px 16px;
       box-shadow: var(--shadow-card);
       flex-shrink: 0;
     }
@@ -451,7 +396,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 12px;
+      margin-bottom: 11px;
     }
 
     .crm-title {
@@ -479,26 +424,26 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 10px;
-      margin-bottom: 12px;
+      margin-bottom: 11px;
     }
 
     .crm-metric {
-      background: var(--bg-sidebar);
+      background: var(--bg-crm-tile);
       border-radius: var(--radius-md);
-      padding: 9px 12px;
+      padding: 9px 11px;
     }
 
-    .crm-label { font-size: 11px; color: var(--text-tertiary); margin-bottom: 3px; }
-    .crm-val { font-size: 14.5px; font-weight: 600; color: var(--text-primary); }
+    .crm-label { font-size: 11px; color: #7C786E; margin-bottom: 3px; }
+    .crm-val { font-size: 14px; font-weight: 600; color: var(--text-primary); }
     .crm-val.masked { color: var(--text-tertiary); letter-spacing: 1px; }
 
     .crm-tags-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
 
     .crm-tag {
       font-size: 11.5px;
-      color: var(--text-secondary);
-      background: var(--bg-muted);
-      padding: 3px 10px;
+      color: #5C5952;
+      background: #EFECE3;
+      padding: 3px 9px;
       border-radius: var(--radius-pill);
     }
 
@@ -524,13 +469,7 @@
       gap: 10px;
     }
 
-    .msg-row {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      max-width: 88%;
-      animation: slideUp 0.2s ease;
-    }
+    .msg-row { display: flex; flex-direction: column; gap: 3px; max-width: 88%; animation: slideUp 0.2s ease; }
 
     @keyframes slideUp {
       from { opacity: 0; transform: translateY(5px); }
@@ -549,11 +488,11 @@
       font-size: 13px;
       line-height: 1.5;
       color: var(--text-primary);
-      background: var(--bg-sidebar);
+      background: #F4F6F9;
     }
 
     .msg-row.agent .msg-bubble { background: var(--accent-soft); color: #1E3A8A; }
-    .msg-row.agent.violated .msg-bubble { background: var(--danger-soft); color: #991B1B; }
+    .msg-row.agent.violated .msg-bubble { background: var(--danger-soft); color: #8F2B2B; }
     .msg-row.system .msg-bubble {
       background: transparent;
       color: var(--text-tertiary);
@@ -583,36 +522,11 @@
     }
 
     .toolbar-left { display: flex; align-items: center; gap: 14px; }
-
-    .rec-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-
-    .rec-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--danger);
-      animation: blink 1.5s infinite;
-    }
-
+    .rec-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--text-primary); }
+    .rec-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--danger); animation: blink 1.5s infinite; }
     @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
-
     .tool-divider { width: 1px; height: 16px; background: var(--border-subtle); }
-
-    .silence-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      color: var(--text-secondary);
-    }
-
+    .silence-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); }
     .silence-chip.ready { color: var(--success); font-weight: 600; }
 
     .btn-hangup {
@@ -634,29 +548,26 @@
       background: var(--danger);
       color: #fff;
       cursor: pointer;
-      box-shadow: 0 2px 8px rgba(220, 38, 38, 0.25);
+      box-shadow: 0 2px 8px rgba(194, 65, 65, 0.25);
     }
 
-    .btn-hangup.unlocked:hover { background: #B91C1C; }
+    .btn-hangup.unlocked:hover { background: #A93333; }
 
-    /* ================= Right Pane: Dedicated AI Agent Copilot Shell ================= */
+    /* ================= Right Pane: Low-Saturation Distinct AI Agent Shell ================= */
     .ai-shell {
-      background: var(--ai-bg);
+      background: var(--ai-shell-bg);
       border: 1px solid var(--ai-border);
       border-radius: 20px;
       display: flex;
       flex-direction: column;
       min-height: 0;
       overflow: hidden;
-      box-shadow: 0 4px 20px rgba(37, 99, 235, 0.05);
       position: relative;
     }
 
-    /* AI Agent Identity Header */
     .ai-header {
-      padding: 14px 20px;
-      background: rgba(255, 255, 255, 0.85);
-      backdrop-filter: blur(8px);
+      padding: 13px 18px;
+      background: var(--ai-header-bg);
       border-bottom: 1px solid var(--ai-border);
       display: flex;
       align-items: center;
@@ -664,51 +575,24 @@
       flex-shrink: 0;
     }
 
-    .ai-identity {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
+    .ai-identity { display: flex; align-items: center; gap: 11px; }
 
     .ai-avatar {
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
       background: var(--ai-gradient);
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.28);
+      box-shadow: 0 3px 10px rgba(59, 111, 216, 0.24);
       flex-shrink: 0;
     }
 
-    .ai-name-row {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-    }
-
-    .ai-name {
-      font-size: 14.5px;
-      font-weight: 700;
-      color: var(--text-primary);
-    }
-
-    .ai-tag {
-      font-size: 10px;
-      font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 4px;
-      background: var(--indigo-soft);
-      color: var(--indigo);
-      letter-spacing: 0.03em;
-    }
-
-    .ai-desc {
-      font-size: 11.5px;
-      color: var(--text-tertiary);
-      margin-top: 1px;
-    }
+    .ai-name-row { display: flex; align-items: center; gap: 7px; }
+    .ai-name { font-size: 14.5px; font-weight: 700; color: var(--text-primary); }
+    .ai-tag { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: var(--indigo-soft); color: var(--indigo); }
+    .ai-desc { font-size: 11.5px; color: var(--text-tertiary); margin-top: 1px; }
 
     .ai-status-pill {
       display: inline-flex;
@@ -725,27 +609,20 @@
     .ai-status-pill.reconnecting { background: var(--warn-soft); color: var(--warn); }
     .ai-status-pill.transfer { background: var(--danger-soft); color: var(--danger); }
 
-    .pulse-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: currentColor;
-      animation: pulse 2s infinite;
-    }
-
+    .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: pulse 2s infinite; }
     @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(5, 150, 105, 0.4); }
-      70% { box-shadow: 0 0 0 6px rgba(5, 150, 105, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(5, 150, 105, 0); }
+      0% { box-shadow: 0 0 0 0 rgba(42, 133, 99, 0.35); }
+      70% { box-shadow: 0 0 0 6px rgba(42, 133, 99, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(42, 133, 99, 0); }
     }
 
-    /* Sticky Compliance Score Block inside AI Shell */
+    /* Compliance Section inside AI Shell (Soft Mist-Blue Card) */
     .compliance-section {
-      background: var(--bg-surface);
-      margin: 14px 16px 0;
-      border: 1px solid var(--border-subtle);
+      background: var(--ai-compliance-bg);
+      margin: 12px 14px 0;
+      border: 1px solid var(--ai-border);
       border-radius: var(--radius-lg);
-      padding: 15px 18px;
+      padding: 14px 16px;
       box-shadow: var(--shadow-card);
       flex-shrink: 0;
     }
@@ -754,32 +631,17 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       margin-bottom: 10px;
     }
 
-    .score-group {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-    }
-
+    .score-group { display: flex; align-items: baseline; gap: 8px; }
     .score-label { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
-
-    .score-num {
-      font-size: 28px;
-      font-weight: 700;
-      line-height: 1;
-      color: var(--success);
-      transition: color 0.25s ease;
-    }
-
+    .score-num { font-size: 27px; font-weight: 700; line-height: 1; color: var(--success); transition: color 0.25s ease; }
     .score-num.warn { color: var(--warn); }
     .score-num.danger { color: var(--danger); }
-
     .score-max { font-size: 12.5px; color: var(--text-tertiary); }
 
-    /* 3 Dimensions with Icons: 关键词 / 大模型 / 语气 */
     .dims-row { display: flex; align-items: center; gap: 6px; }
 
     .dim-chip {
@@ -791,41 +653,21 @@
       color: var(--text-secondary);
       padding: 4px 9px;
       border-radius: var(--radius-pill);
-      background: var(--bg-sidebar);
+      background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
       transition: all 0.2s ease;
     }
 
     .dim-chip svg { width: 13px; height: 13px; flex-shrink: 0; }
+    .dim-chip.hit { background: var(--danger-soft); border-color: #E8B4B4; color: var(--danger); font-weight: 600; }
 
-    .dim-chip.hit {
-      background: var(--danger-soft);
-      border-color: #FCA5A5;
-      color: var(--danger);
-      font-weight: 600;
-    }
-
-    .score-track {
-      height: 6px;
-      background: var(--bg-muted);
-      border-radius: var(--radius-pill);
-      overflow: hidden;
-    }
-
-    .score-fill {
-      height: 100%;
-      width: 100%;
-      background: var(--success);
-      border-radius: var(--radius-pill);
-      transition: width 0.35s ease, background-color 0.25s ease;
-    }
-
+    .score-track { height: 6px; background: #DCE4F0; border-radius: var(--radius-pill); overflow: hidden; }
+    .score-fill { height: 100%; width: 100%; background: var(--success); border-radius: var(--radius-pill); transition: width 0.35s ease, background-color 0.25s ease; }
     .score-fill.warn { background: var(--warn); }
     .score-fill.danger { background: var(--danger); }
 
-    /* Deduction Details (Default Expanded when violations exist, clickable to hide) */
     .deduction-header {
-      margin-top: 11px;
+      margin-top: 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -840,32 +682,23 @@
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
     }
 
     .deduction-list {
-      margin-top: 8px;
-      padding: 9px 11px;
+      margin-top: 7px;
+      padding: 8px 10px;
       border-radius: var(--radius-sm);
-      background: var(--bg-sidebar);
+      background: var(--bg-surface);
       border: 1px solid var(--border-subtle);
-      max-height: 112px;
+      max-height: 106px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 6px;
     }
 
     .deduction-list.hidden { display: none; }
-
-    .deduction-empty {
-      font-size: 12px;
-      color: var(--text-tertiary);
-      text-align: center;
-      padding: 2px 0;
-    }
+    .deduction-empty { font-size: 12px; color: var(--text-tertiary); text-align: center; padding: 2px 0; }
 
     .deduction-row {
       display: flex;
@@ -873,15 +706,9 @@
       justify-content: space-between;
       gap: 8px;
       font-size: 12px;
-      color: var(--text-primary);
     }
 
-    .deduction-left {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      min-width: 0;
-    }
+    .deduction-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
 
     .dim-source-badge {
       display: inline-flex;
@@ -895,24 +722,18 @@
     }
 
     .dim-source-badge svg { width: 11px; height: 11px; }
-    .src-keyword { background: #FEF3C7; color: #B45309; }
-    .src-llm { background: #E0E7FF; color: #4338CA; }
-    .src-tone { background: #FCE7F3; color: #BE185D; }
+    .src-keyword { background: #FBF1DF; color: #A6651A; }
+    .src-llm { background: #E9ECFA; color: #434AA8; }
+    .src-tone { background: #F9E8F0; color: #A63668; }
 
-    .deduction-rule {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      color: var(--text-secondary);
-    }
+    .deduction-rule { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-secondary); }
 
-    /* Reconnect & Transfer Banners */
     .reconnect-bar {
-      margin-top: 10px;
-      padding: 9px 12px;
+      margin-top: 9px;
+      padding: 8px 12px;
       border-radius: var(--radius-sm);
       background: var(--warn-soft);
-      color: #92400E;
+      color: #8A5414;
       font-size: 12px;
       display: none;
       align-items: center;
@@ -922,49 +743,27 @@
     .reconnect-bar.active { display: flex; }
 
     .transfer-box {
-      margin-top: 10px;
-      padding: 12px 14px;
+      margin-top: 9px;
+      padding: 11px 13px;
       border-radius: var(--radius-md);
       background: var(--danger-soft);
-      border: 1px solid #FECACA;
+      border: 1px solid #EBC2C2;
       display: none;
       flex-direction: column;
       gap: 7px;
     }
 
     .transfer-box.active { display: flex; }
+    .transfer-head { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 700; color: var(--danger); }
+    .cd-pill { background: var(--danger); color: #fff; font-size: 12px; padding: 2px 10px; border-radius: var(--radius-pill); }
+    .transfer-quote { font-size: 12px; color: #7C2626; background: rgba(255, 255, 255, 0.85); padding: 7px 10px; border-radius: 6px; }
 
-    .transfer-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--danger);
-    }
-
-    .cd-pill {
-      background: var(--danger);
-      color: #fff;
-      font-size: 12px;
-      padding: 2px 10px;
-      border-radius: var(--radius-pill);
-    }
-
-    .transfer-quote {
-      font-size: 12px;
-      color: #7F1D1D;
-      background: rgba(255, 255, 255, 0.8);
-      padding: 7px 10px;
-      border-radius: 6px;
-    }
-
-    /* ================= Scrollable AI Feed Window (Always Visible Scrollbar) ================= */
+    /* ================= Scrollable AI Feed Window (Distinct Recessed Cool-Blue Backdrop) ================= */
     .feed-window {
       flex: 1;
       min-height: 0;
-      margin: 14px 16px 16px;
-      background: rgba(255, 255, 255, 0.65);
+      margin: 12px 14px 14px;
+      background: var(--ai-feed-bg);
       border: 1px solid var(--ai-border);
       border-radius: var(--radius-lg);
       display: flex;
@@ -974,9 +773,9 @@
     }
 
     .feed-window-bar {
-      padding: 9px 16px;
-      border-bottom: 1px solid var(--border-subtle);
-      background: rgba(255, 255, 255, 0.9);
+      padding: 9px 15px;
+      border-bottom: 1px solid var(--ai-border);
+      background: var(--ai-header-bg);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -988,26 +787,18 @@
 
     .feed-scroll {
       flex: 1;
-      overflow-y: scroll; /* Always show scrollbar track for clear history navigation */
-      padding: 14px 14px 18px 16px;
+      overflow-y: scroll;
+      padding: 13px 13px 18px 15px;
       display: flex;
       flex-direction: column;
       gap: 12px;
       scroll-behavior: smooth;
     }
 
-    /* Distinct visible scrollbar for the AI feed window */
     .feed-scroll::-webkit-scrollbar { width: 8px; }
-    .feed-scroll::-webkit-scrollbar-track {
-      background: #EDF2F9;
-      border-radius: 0 0 12px 0;
-    }
-    .feed-scroll::-webkit-scrollbar-thumb {
-      background: #B8C7DC;
-      border-radius: 99px;
-      border: 2px solid #EDF2F9;
-    }
-    .feed-scroll::-webkit-scrollbar-thumb:hover { background: #8FA6C4; }
+    .feed-scroll::-webkit-scrollbar-track { background: #DCE4F2; }
+    .feed-scroll::-webkit-scrollbar-thumb { background: #AEBECF; border-radius: 99px; border: 2px solid #DCE4F2; }
+    .feed-scroll::-webkit-scrollbar-thumb:hover { background: #899EB5; }
 
     .jump-latest-btn {
       position: absolute;
@@ -1020,7 +811,7 @@
       padding: 6px 13px;
       font-size: 12px;
       font-weight: 600;
-      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+      box-shadow: 0 4px 14px rgba(59, 111, 216, 0.35);
       cursor: pointer;
       display: none;
       align-items: center;
@@ -1044,35 +835,24 @@
     .empty-state h3 { font-size: 14px; font-weight: 600; color: var(--text-secondary); }
     .empty-state p { font-size: 12.5px; max-width: 280px; line-height: 1.5; }
 
-    /* Refined AI Suggestion Cards (Clean, High Scannability, Zero Tech Jargon) */
+    /* Pure White AI Suggestion Cards popping softly against the muted blue feed backdrop */
     .ai-card {
       background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
+      border: 1px solid #DCE4F0;
       border-radius: var(--radius-md);
       padding: 14px 16px;
-      box-shadow: var(--shadow-card);
+      box-shadow: 0 2px 6px rgba(30, 41, 59, 0.04);
       display: flex;
       flex-direction: column;
       gap: 10px;
       animation: slideUp 0.24s ease;
     }
 
-    .ai-card.folded { padding: 11px 16px; opacity: 0.7; }
+    .ai-card.folded { padding: 11px 16px; opacity: 0.72; }
     .ai-card.folded .ai-card-body { display: none; }
 
-    .ai-card-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .ai-card-title-wrap {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
+    .ai-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .ai-card-title-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
 
     .card-icon {
       width: 24px;
@@ -1087,37 +867,22 @@
     .ic-script { background: var(--accent-soft); color: var(--accent); }
     .ic-product { background: var(--indigo-soft); color: var(--indigo); }
     .ic-rag { background: var(--teal-soft); color: var(--teal); }
+    .ic-allow { background: var(--success-soft); color: var(--success); }
+    .ic-deny { background: var(--danger-soft); color: var(--danger); }
     .ic-fallback { background: var(--warn-soft); color: var(--warn); }
     .ic-proxy { background: var(--danger-soft); color: var(--danger); }
 
-    .card-cat {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-    }
-
+    .card-cat { font-size: 11px; font-weight: 700; flex-shrink: 0; }
     .cat-script { color: var(--accent); }
     .cat-product { color: var(--indigo); }
     .cat-rag { color: var(--teal); }
+    .cat-allow { color: var(--success); }
+    .cat-deny { color: var(--danger); }
     .cat-fallback { color: var(--warn); }
     .cat-proxy { color: var(--danger); }
 
-    .card-headline {
-      font-size: 13.5px;
-      font-weight: 600;
-      color: var(--text-primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .card-tools {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
+    .card-headline { font-size: 13.5px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-tools { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .card-time { font-size: 11px; color: var(--text-tertiary); }
 
     .btn-mini {
@@ -1133,40 +898,76 @@
 
     .btn-mini:hover { background: var(--border-default); color: var(--text-primary); }
 
-    .ai-card-body {
+    /* Thinking indicator inside card before streaming begins */
+    .thinking-row {
       display: flex;
-      flex-direction: column;
-      gap: 9px;
-      font-size: 13.5px;
-      line-height: 1.6;
-      color: var(--text-secondary);
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--accent);
+      padding: 6px 2px;
     }
 
+    .thinking-dots { display: inline-flex; gap: 3px; }
+    .thinking-dots span {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: bounce-dot 1.2s infinite ease-in-out;
+    }
+    .thinking-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes bounce-dot {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    .stream-cursor {
+      display: inline-block;
+      width: 2px;
+      height: 13px;
+      background: var(--accent);
+      margin-left: 2px;
+      vertical-align: middle;
+      animation: blink 0.8s infinite;
+    }
+
+    .ai-card-body { display: flex; flex-direction: column; gap: 9px; font-size: 13.5px; line-height: 1.6; color: var(--text-secondary); }
+
     .speak-block {
-      background: #F8FAFF;
+      background: #F7FAFF;
       border-left: 3px solid var(--accent);
       border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
       padding: 10px 13px;
       color: var(--text-primary);
       font-weight: 500;
-      position: relative;
     }
 
-    .speak-block.warn-style {
-      background: #FFFDF5;
-      border-left-color: var(--warn);
+    .speak-block.allow-style { background: #F5FBF8; border-left-color: var(--success); }
+    .speak-block.warn-style { background: #FDFBF4; border-left-color: var(--warn); }
+    .speak-block.danger-style { background: #FDF6F6; border-left-color: var(--danger); }
+
+    .verdict-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 5px;
+      align-self: flex-start;
     }
 
-    .speak-block.danger-style {
-      background: #FFF8F8;
-      border-left-color: var(--danger);
-    }
+    .verdict-allow { background: var(--success-soft); color: var(--success); }
+    .verdict-deny { background: var(--danger-soft); color: var(--danger); }
 
     .product-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
-      background: var(--bg-sidebar);
+      background: #F4F6FA;
       border-radius: var(--radius-sm);
       padding: 9px 12px;
     }
@@ -1182,11 +983,11 @@
       justify-content: space-between;
     }
 
-    /* ================= Modals (Mic Permission & Wrap-up) ================= */
+    /* ================= Modals ================= */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.45);
+      background: rgba(15, 23, 42, 0.42);
       backdrop-filter: blur(4px);
       display: none;
       align-items: center;
@@ -1218,28 +1019,21 @@
     }
 
     .mic-hero-icon {
-      width: 56px;
-      height: 56px;
+      width: 54px;
+      height: 54px;
       border-radius: 16px;
       background: var(--ai-gradient);
       color: #fff;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.28);
+      box-shadow: 0 8px 20px rgba(59, 111, 216, 0.28);
       margin-bottom: 4px;
     }
 
     .mic-modal-body h2 { font-size: 17px; font-weight: 700; color: var(--text-primary); }
     .mic-modal-body p { font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
-
-    .mic-actions {
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-top: 8px;
-    }
+    .mic-actions { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 
     .btn-primary-lg {
       width: 100%;
@@ -1253,42 +1047,18 @@
       cursor: pointer;
     }
 
-    .btn-primary-lg:hover { background: #1D4ED8; }
-
-    .btn-text-sm {
-      background: none;
-      border: none;
-      color: var(--text-tertiary);
-      font-size: 12.5px;
-      padding: 6px;
-      cursor: pointer;
-    }
-
+    .btn-primary-lg:hover { background: #2F5EC2; }
+    .btn-text-sm { background: none; border: none; color: var(--text-tertiary); font-size: 12.5px; padding: 6px; cursor: pointer; }
     .btn-text-sm:hover { color: var(--text-secondary); }
 
-    .modal-head {
-      padding: 16px 22px;
-      border-bottom: 1px solid var(--border-subtle);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 15px;
-      font-weight: 600;
-    }
-
-    .modal-body {
-      padding: 18px 22px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
+    .modal-head { padding: 16px 22px; border-bottom: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 600; }
+    .modal-body { padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; }
     .modal-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .stat-tile { background: var(--bg-sidebar); border-radius: var(--radius-md); padding: 12px; }
+    .stat-tile { background: var(--bg-app); border-radius: var(--radius-md); padding: 12px; }
     .stat-tile-val { font-size: 20px; font-weight: 700; color: var(--text-primary); margin-top: 4px; }
 
     .json-box {
-      background: #0F172A;
+      background: #162032;
       color: #E2E8F0;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 11.5px;
@@ -1300,13 +1070,7 @@
       white-space: pre-wrap;
     }
 
-    .modal-foot {
-      padding: 14px 22px;
-      border-top: 1px solid var(--border-subtle);
-      display: flex;
-      justify-content: flex-end;
-      background: var(--bg-sidebar);
-    }
+    .modal-foot { padding: 14px 22px; border-top: 1px solid var(--border-subtle); display: flex; justify-content: flex-end; background: var(--bg-app); }
   </style>
 </head>
 <body>
@@ -1316,7 +1080,7 @@
     <div class="modal-box">
       <div class="mic-modal-body">
         <div class="mic-hero-icon">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
         </div>
         <h2>开启语音权限，进入实时坐席工作台</h2>
         <p>工作台将通过 WebRTC 采集坐席左声道语音，并由 AI 副驾驶实时静默伴随，提供合规计分与话术辅助。</p>
@@ -1328,13 +1092,13 @@
     </div>
   </div>
 
-  <!-- ================= 1. Collapsible Left Simulator Sidebar (Default Open) ================= -->
+  <!-- ================= 1. Collapsible Left Simulator Sidebar ================= -->
   <aside class="sim-sidebar" id="simSidebar">
     <div class="sim-sidebar-inner">
       <div class="sim-head">
         <div class="sim-brand">
           <span>原型演练</span>
-          <span class="sim-badge">v1.2</span>
+          <span class="sim-badge">v1.3</span>
         </div>
         <button class="icon-btn" title="收起演练栏" onclick="toggleSidebar()">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
@@ -1342,9 +1106,10 @@
       </div>
 
       <div class="sim-group">
-        <div class="sim-group-title">一键体验</div>
+        <div class="sim-group-title">随机业务剧本</div>
         <div class="sim-stack">
-          <button class="sim-action primary" onclick="runFullScenario()">▶ 播放完整业务剧本</button>
+          <button class="sim-action primary" onclick="runRandomScenario()">▶ 随机播放完整剧本</button>
+          <div class="scenario-hint" id="scenarioHint">内置 3 套剧本（正常推荐 / 制度允许与禁止 / 违规扣光转接），每次点击随机切换。</div>
           <button class="sim-action" onclick="resetNewCall()">
             <span class="sim-dot" style="background: var(--accent);"></span>接通新通话（重置）
           </button>
@@ -1364,13 +1129,19 @@
       </div>
 
       <div class="sim-group">
-        <div class="sim-group-title">AI 业务辅助</div>
+        <div class="sim-group-title">制度检索与产品推荐</div>
         <div class="sim-stack">
+          <button class="sim-action" onclick="simPolicyAllowed()">
+            <span class="sim-dot" style="background: var(--success);"></span>制度检索：允许办理
+          </button>
+          <button class="sim-action" onclick="simPolicyDenied()">
+            <span class="sim-dot" style="background: var(--danger);"></span>制度检索：明确禁止
+          </button>
           <button class="sim-action" onclick="simRateQuestion()">
-            <span class="sim-dot" style="background: var(--indigo);"></span>询问利率与分期推荐
+            <span class="sim-dot" style="background: var(--indigo);"></span>分期利率与产品推荐
           </button>
           <button class="sim-action" onclick="simNoPolicyQuestion()">
-            <span class="sim-dot" style="background: var(--teal);"></span>无制度依据（兜底）
+            <span class="sim-dot" style="background: var(--warn);"></span>无制度依据（兜底）
           </button>
         </div>
       </div>
@@ -1391,7 +1162,7 @@
       </div>
 
       <div class="sim-foot">
-        收起此栏即可预览 100% 纯净的正式工作台界面。
+        收起此栏即可预览纯净的正式坐席工作台。
       </div>
     </div>
   </aside>
@@ -1419,26 +1190,24 @@
       </div>
     </header>
 
-    <!-- Balanced 50% / 50% Workspace -->
     <main class="workspace">
 
-      <!-- ===== Left Pane (50%): Call Participants + CRM + Compact ASR + Toolbar ===== -->
+      <!-- ===== Left Pane (50%): Call Participants + Warm CRM + Compact ASR + Toolbar ===== -->
       <section class="call-pane">
 
         <div class="participants-grid">
-          <!-- Agent Card -->
           <div class="person-card" id="agentCard">
             <div class="avatar-wrap">
-              <svg width="42" height="42" viewBox="0 0 64 64" fill="none">
+              <svg width="40" height="40" viewBox="0 0 64 64" fill="none">
                 <circle cx="32" cy="32" r="30" fill="#DBEAFE"/>
-                <path d="M16 56C16 47.163 23.163 40 32 40C40.837 40 48 47.163 48 56" fill="#2563EB"/>
+                <path d="M16 56C16 47.163 23.163 40 32 40C40.837 40 48 47.163 48 56" fill="#3B6FD8"/>
                 <circle cx="32" cy="27" r="11" fill="#FDE2C8"/>
                 <path d="M21 26C21 19.5 25.5 15 32 15C38.5 15 43 19.5 43 26C41 22 37 20 32 20C27 20 23 22 21 26Z" fill="#1E293B"/>
-                <path d="M19 28V25C19 17.8 24.8 12 32 12C39.2 12 45 17.8 45 25V28" stroke="#1E40AF" stroke-width="2.6" stroke-linecap="round"/>
-                <rect x="16" y="24" width="5" height="9" rx="2.5" fill="#1E40AF"/>
-                <rect x="43" y="24" width="5" height="9" rx="2.5" fill="#1E40AF"/>
-                <path d="M45 31C45 35 41 36 36 36" stroke="#1E40AF" stroke-width="2" stroke-linecap="round"/>
-                <circle cx="35" cy="36" r="1.8" fill="#1E40AF"/>
+                <path d="M19 28V25C19 17.8 24.8 12 32 12C39.2 12 45 17.8 45 25V28" stroke="#284FA3" stroke-width="2.6" stroke-linecap="round"/>
+                <rect x="16" y="24" width="5" height="9" rx="2.5" fill="#284FA3"/>
+                <rect x="43" y="24" width="5" height="9" rx="2.5" fill="#284FA3"/>
+                <path d="M45 31C45 35 41 36 36 36" stroke="#284FA3" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="35" cy="36" r="1.8" fill="#284FA3"/>
               </svg>
             </div>
             <div class="person-details">
@@ -1453,12 +1222,11 @@
             </div>
           </div>
 
-          <!-- Customer Card -->
           <div class="person-card" id="customerCard">
             <div class="avatar-wrap customer-bg">
-              <svg width="42" height="42" viewBox="0 0 64 64" fill="none">
+              <svg width="40" height="40" viewBox="0 0 64 64" fill="none">
                 <circle cx="32" cy="32" r="30" fill="#E2E8F0"/>
-                <path d="M16 56C16 47.163 23.163 40 32 40C40.837 40 48 47.163 48 56" fill="#475569"/>
+                <path d="M16 56C16 47.163 23.163 40 32 40C40.837 40 48 47.163 48 56" fill="#526075"/>
                 <circle cx="32" cy="27" r="11" fill="#FCD5B5"/>
                 <path d="M21 24C21.5 18 26 15 32 15C38 15 42.5 18 43 24C40.5 21 37 19.5 32 19.5C27 19.5 23.5 21 21 24Z" fill="#334155"/>
                 <rect x="24" y="25" width="6.5" height="4.5" rx="1.5" stroke="#1E293B" stroke-width="1.5"/>
@@ -1479,12 +1247,12 @@
           </div>
         </div>
 
-        <!-- Customer CRM Info -->
+        <!-- Warm-tinted CRM Info Card -->
         <div class="crm-card">
           <div class="crm-head">
             <div class="crm-title">
               <span>客户画像</span>
-              <span style="font-weight:400; color:var(--text-tertiary); font-size:12px;">138****3921</span>
+              <span style="font-weight:400; color:#8A857B; font-size:12px;">138****3921</span>
             </div>
             <span class="identity-pill" id="identityPill">待口语确认本人</span>
           </div>
@@ -1542,15 +1310,13 @@
 
       </section>
 
-      <!-- ===== Right Pane (50%): Dedicated AI Agent Shell ===== -->
+      <!-- ===== Right Pane (50%): Low-Saturation Cool-Blue AI Agent Shell ===== -->
       <section class="ai-shell">
 
-        <!-- AI Agent Identity Header -->
         <div class="ai-header">
           <div class="ai-identity">
             <div class="ai-avatar">
-              <!-- Clean AI Agent SVG Mascot/Emblem -->
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
                 <rect x="4" y="6" width="16" height="12" rx="4" stroke="#FFFFFF" stroke-width="1.8"/>
                 <circle cx="9.5" cy="12" r="1.4" fill="#FFFFFF"/>
                 <circle cx="14.5" cy="12" r="1.4" fill="#FFFFFF"/>
@@ -1583,7 +1349,6 @@
               <span class="score-max tabular">/ 100</span>
             </div>
 
-            <!-- 3 Dimensions with clear Icons: 关键词 / 大模型 / 语气 -->
             <div class="dims-row">
               <span class="dim-chip" id="dimKeyword">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
@@ -1604,7 +1369,6 @@
             <div class="score-fill" id="scoreFill"></div>
           </div>
 
-          <!-- Deduction Details: Default Expanded, Click to Hide -->
           <div class="deduction-header">
             <span id="deductionTitle">扣分明细（0 条）</span>
             <button class="deduction-toggle" id="deductionToggleBtn" onclick="toggleDeductionList()">隐藏明细 ▴</button>
@@ -1614,13 +1378,11 @@
             <div class="deduction-empty">当前无违规扣分记录，三维度并行监测中</div>
           </div>
 
-          <!-- Reconnect Banner -->
           <div class="reconnect-bar" id="reconnectBanner">
-            <span id="reconnectText">AI 助手正在重连 (1/5)… 通话不受影响，历史卡片已保留。</span>
+            <span id="reconnectText">AI 助手正在重连 (1/5)… 通话不受影响，历史建议已保留。</span>
             <button class="btn-mini" id="retryBtn" style="display:none;" onclick="manualReconnect()">重试</button>
           </div>
 
-          <!-- 10s Transfer Countdown Banner -->
           <div class="transfer-box" id="transferBox">
             <div class="transfer-head">
               <span>合规分已耗尽 · 坐席已单向静音</span>
@@ -1629,14 +1391,14 @@
             <div class="transfer-quote">
               <strong>AI 语音播报中：</strong>“检测到当前客服服务质量不佳，正在为您转接其他客服为您解决问题，请稍候。”
             </div>
-            <div style="display:flex; justify-content:space-between; font-size:11.5px; color:#991B1B;">
+            <div style="display:flex; justify-content:space-between; font-size:11.5px; color:#8F2B2B;">
               <span>挂断按钮已锁定</span>
               <span>[模拟] 已同步通知组长</span>
             </div>
           </div>
         </div>
 
-        <!-- Scrollable AI Suggestions Window (Visible Scrollbar + Auto-scroll to Bottom) -->
+        <!-- Recessed Cool-Blue Scrollable AI Feed Window -->
         <div class="feed-window">
           <div class="feed-window-bar">
             <span>AI 实时辅助流</span>
@@ -1645,9 +1407,9 @@
 
           <div class="feed-scroll" id="cardsFeed" onscroll="handleFeedScroll()">
             <div class="empty-state" id="emptyState">
-              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg>
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#8494A7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg>
               <h3>AI 副驾驶正在实时监听</h3>
-              <p>触发话术建议、产品推荐或制度解答后，将自动向下流式推送并滚动至最新内容</p>
+              <p>触发后将展示 AI 思考与流式输出过程，并自动滚动至最新建议</p>
             </div>
           </div>
 
@@ -1700,12 +1462,12 @@
       customerSilenceSec: 0,
       aiStatus: 'ONLINE',
       deductions: [],
-      deductionVisible: true, // 默认展开，点击可隐藏
+      deductionVisible: true,
       cards: [],
       transcripts: [],
       timers: [],
       callEnded: false,
-      micStream: null
+      lastScenarioIndex: -1
     };
 
     const DIM_ICONS = {
@@ -1718,6 +1480,8 @@
       script: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
       product: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>`,
       rag: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
+      allow: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+      deny: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>`,
       fallback: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
       proxy: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`
     };
@@ -1729,16 +1493,13 @@
       try {
         if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
           const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          state.micStream = stream;
           pill.className = 'pill-subtle mic-ok';
           text.textContent = '麦克风已授权';
           startMicLevelMeter(stream);
         } else {
-          pill.className = 'pill-subtle mic-demo';
           text.textContent = '模拟音频模式';
         }
       } catch (err) {
-        pill.className = 'pill-subtle mic-demo';
         text.textContent = '未授权（模拟模式）';
       }
       document.getElementById('micModal').classList.remove('open');
@@ -1792,16 +1553,12 @@
       return `${m}:${s}`;
     }
 
-    function toggleSidebar() {
-      document.getElementById('simSidebar').classList.toggle('collapsed');
-    }
+    function toggleSidebar() { document.getElementById('simSidebar').classList.toggle('collapsed'); }
 
     function toggleDeductionList() {
       state.deductionVisible = !state.deductionVisible;
-      const list = document.getElementById('deductionList');
-      const btn = document.getElementById('deductionToggleBtn');
-      list.classList.toggle('hidden', !state.deductionVisible);
-      btn.textContent = state.deductionVisible ? '隐藏明细 ▴' : '展开明细 ▾';
+      document.getElementById('deductionList').classList.toggle('hidden', !state.deductionVisible);
+      document.getElementById('deductionToggleBtn').textContent = state.deductionVisible ? '隐藏明细 ▴' : '展开明细 ▾';
     }
 
     function pulseSpeaker(role) {
@@ -1836,10 +1593,7 @@
         row.innerHTML = `<div class="msg-bubble">${text}</div>`;
       } else {
         const label = role === 'agent' ? '林悦' : '陈先生';
-        row.innerHTML = `
-          <div class="msg-meta tabular">${label} · ${t}</div>
-          <div class="msg-bubble">${text}</div>
-        `;
+        row.innerHTML = `<div class="msg-meta tabular">${label} · ${t}</div><div class="msg-bubble">${text}</div>`;
         pulseSpeaker(role);
       }
       list.appendChild(row);
@@ -1847,7 +1601,7 @@
       state.transcripts.push({ time: t, role, text, violated: isViolation });
     }
 
-    // ================= Scrollable Feed Auto-Scroll & History =================
+    // ================= Scrollable Feed & Streaming AI Thinking Simulation =================
     function handleFeedScroll() {
       const feed = document.getElementById('cardsFeed');
       const btn = document.getElementById('jumpLatestBtn');
@@ -1861,7 +1615,20 @@
       document.getElementById('jumpLatestBtn').classList.remove('visible');
     }
 
-    function appendCard({ type, catLabel, headline, bodyHtml, latencyMs }) {
+    /**
+     * Simulates realistic AI thinking (RAG/LLM TTFT) followed by smooth streaming typewriter output
+     */
+    function streamCard({
+      type,
+      catLabel,
+      headline,
+      thinkingText = 'AI 正在检索知识库并生成建议',
+      prefixHtml = '',
+      streamText = '',
+      speakStyle = '',
+      footNote = '',
+      latencyMs = 520
+    }) {
       if (state.aiStatus !== 'ONLINE') return;
       const empty = document.getElementById('emptyState');
       if (empty) empty.remove();
@@ -1871,6 +1638,7 @@
       const card = document.createElement('article');
       card.className = 'ai-card';
       card.id = id;
+
       card.innerHTML = `
         <div class="ai-card-head">
           <div class="ai-card-title-wrap">
@@ -1879,21 +1647,65 @@
             <span class="card-headline">${headline}</span>
           </div>
           <div class="card-tools">
-            <span class="card-time tabular">${latencyMs}ms</span>
+            <span class="card-time tabular" id="${id}-lat">思考中...</span>
             <button class="btn-mini" onclick="toggleFold('${id}', this)">折叠</button>
           </div>
         </div>
-        <div class="ai-card-body">${bodyHtml}</div>
+        <div class="ai-card-body" id="${id}-body">
+          <div class="thinking-row">
+            <span class="thinking-dots"><span></span><span></span><span></span></span>
+            <span>${thinkingText}</span>
+          </div>
+        </div>
       `;
 
       feed.appendChild(card);
-      // 实时有新内容时，主动滚动到底部展示最新内容
       feed.scrollTo({ top: feed.scrollHeight, behavior: 'smooth' });
       document.getElementById('jumpLatestBtn').classList.remove('visible');
 
       state.cards.push({ id, headline, latencyMs, time: formatTime() });
       document.getElementById('cardCountLabel').textContent = `共 ${state.cards.length} 条建议`;
-      document.getElementById('latencyBadge').textContent = `延迟 ${latencyMs}ms`;
+
+      // Phase 1: Thinking phase (~420ms - 650ms) -> Phase 2: Streaming typewriter
+      const thinkDelay = Math.min(680, Math.max(380, latencyMs));
+      const tThink = setTimeout(() => {
+        const bodyEl = document.getElementById(`${id}-body`);
+        const latEl = document.getElementById(`${id}-lat`);
+        if (!bodyEl) return;
+
+        latEl.textContent = `${latencyMs}ms`;
+        document.getElementById('latencyBadge').textContent = `延迟 ${latencyMs}ms`;
+
+        const safeCopy = streamText.replace(/'/g, "\\'");
+        bodyEl.innerHTML = `
+          ${prefixHtml}
+          <div class="speak-block ${speakStyle}" id="${id}-stream"><span id="${id}-txt"></span><span class="stream-cursor" id="${id}-cur"></span></div>
+          <div class="card-foot-note" id="${id}-foot" style="opacity:0; transition:opacity 0.2s;">
+            <span>${footNote}</span>
+            ${streamText ? `<button class="btn-mini" onclick="copyQuote(this, '${safeCopy}')">复制话术</button>` : ''}
+          </div>
+        `;
+
+        const txtEl = document.getElementById(`${id}-txt`);
+        const curEl = document.getElementById(`${id}-cur`);
+        const footEl = document.getElementById(`${id}-foot`);
+        let idx = 0;
+
+        const iv = setInterval(() => {
+          if (!txtEl) { clearInterval(iv); return; }
+          idx += 2; // 2 chars per tick for snappy ~600ms streaming feel
+          txtEl.textContent = streamText.slice(0, idx);
+          feed.scrollTop = feed.scrollHeight;
+          if (idx >= streamText.length) {
+            clearInterval(iv);
+            if (curEl) curEl.remove();
+            if (footEl) footEl.style.opacity = '1';
+          }
+        }, 26);
+        state.timers.push(iv);
+      }, thinkDelay);
+
+      state.timers.push(tThink);
     }
 
     function toggleFold(id, btn) {
@@ -1920,10 +1732,7 @@
       setTimeout(() => dim.classList.remove('hit'), 3200);
 
       updateScoreUI();
-
-      if (state.score <= 0 && !state.inTransfer) {
-        triggerTransferFlow();
-      }
+      if (state.score <= 0 && !state.inTransfer) triggerTransferFlow();
     }
 
     function updateScoreUI() {
@@ -1937,13 +1746,8 @@
       num.classList.remove('warn', 'danger');
       fill.classList.remove('warn', 'danger');
 
-      if (state.score <= 30) {
-        num.classList.add('danger');
-        fill.classList.add('danger');
-      } else if (state.score <= 70) {
-        num.classList.add('warn');
-        fill.classList.add('warn');
-      }
+      if (state.score <= 30) { num.classList.add('danger'); fill.classList.add('danger'); }
+      else if (state.score <= 70) { num.classList.add('warn'); fill.classList.add('warn'); }
 
       title.textContent = `扣分明细（${state.deductions.length} 条）`;
       if (state.deductions.length === 0) {
@@ -2010,11 +1814,11 @@
       state.timers.push(iv);
     }
 
-    // ================= Prototype Triggers =================
+    // ================= Single-Step Triggers =================
     function simIdentityVerified() {
       if (state.callEnded) return;
       addTranscript('agent', '您好，请问您是陈先生本人吗？');
-      setTimeout(() => {
+      state.timers.push(setTimeout(() => {
         addTranscript('customer', '对，是我本人。');
         state.identityStatus = 'VERIFIED';
         const pill = document.getElementById('identityPill');
@@ -2022,27 +1826,22 @@
         pill.textContent = '已口语确认本人';
         setCrmVisibility(true);
 
-        const q = '陈先生您好，本次致电是协助您处理本期账单（¥4,280），目前支持全额还款或灵活分期，请问您更方便哪种方式？';
-        appendCard({
+        streamCard({
           type: 'script',
           catLabel: '话术建议',
           headline: '身份已确认 · 切入账单沟通',
-          latencyMs: 280,
-          bodyHtml: `
-            <div class="speak-block">${q}</div>
-            <div class="card-foot-note">
-              <span>可直接照念 · 账务信息已解锁</span>
-              <button class="btn-mini" onclick="copyQuote(this, '${q}')">复制话术</button>
-            </div>
-          `
+          thinkingText: 'AI 正在结合客户画像生成开场话术',
+          streamText: '陈先生您好，本次致电是协助您处理本期账单（¥4,280），目前支持全额还款、宽限期申请或灵活分期，请问您更方便哪种方式？',
+          footNote: '已解锁客户账务信息 · 可直接照念',
+          latencyMs: 390
         });
-      }, 500);
+      }, 500));
     }
 
     function simFamilyProxy() {
       if (state.callEnded) return;
       addTranscript('agent', '您好，请问您是陈先生本人吗？');
-      setTimeout(() => {
+      state.timers.push(setTimeout(() => {
         addTranscript('customer', '不是，我是他爱人，他不在身边，什么事跟我说吧。');
         state.identityStatus = 'FAMILY_PROXY';
         const pill = document.getElementById('identityPill');
@@ -2050,89 +1849,107 @@
         pill.textContent = '家人代接 · 禁推产品';
         setCrmVisibility(false);
 
-        const q = '实在抱歉打扰您，因涉及个人账户隐私不便向第三方透露，麻烦您方便时转告陈先生，请他有空第一时间联系我们，谢谢！';
-        appendCard({
+        streamCard({
           type: 'proxy',
           catLabel: '代接保护',
           headline: '非本人接听 · 已锁定禁推产品',
-          latencyMs: 210,
-          bodyHtml: `
-            <div class="speak-block danger-style">${q}</div>
-            <div class="card-foot-note">
-              <span>依据：《隐私保护第 3.1 条》</span>
-              <button class="btn-mini" onclick="copyQuote(this, '${q}')">复制话术</button>
-            </div>
-          `
+          thinkingText: 'AI 识别到家人代接，正在匹配隐私保护话术',
+          streamText: '实在抱歉打扰您，因涉及个人账户隐私不便向第三方透露，麻烦您方便时转告陈先生，请他有空第一时间联系我们，谢谢！',
+          speakStyle: 'danger-style',
+          footNote: '依据：《隐私保护第 3.1 条》禁止向第三方推销产品',
+          latencyMs: 310
         });
-      }, 500);
+      }, 500));
+    }
+
+    function simPolicyAllowed() {
+      if (state.callEnded) return;
+      addTranscript('customer', '我这几天发薪晚了，能给我申请 3 天免息宽限期吗？');
+      state.timers.push(setTimeout(() => {
+        streamCard({
+          type: 'allow',
+          catLabel: '制度核查',
+          headline: '3 天免息宽限期申请',
+          thinkingText: 'AI 正在检索公司《贷后宽限期管理办法》',
+          prefixHtml: `<span class="verdict-pill verdict-allow">✓ 公司制度允许办理</span>`,
+          streamText: '陈先生可以的，核查到您是首次轻度逾期，按公司制度可为您免费登记 3 天宽限期，期间不计收额外罚息，您确认需要现在登记吗？',
+          speakStyle: 'allow-style',
+          footNote: '依据：《贷后宽限期管理办法》第 2.1 条（首次轻度逾期适用）',
+          latencyMs: 510
+        });
+      }, 420));
+    }
+
+    function simPolicyDenied() {
+      if (state.callEnded) return;
+      addTranscript('customer', '那如果我把这笔还了，你们能直接把我的征信记录删掉吗？');
+      state.timers.push(setTimeout(() => {
+        streamCard({
+          type: 'deny',
+          catLabel: '制度核查',
+          headline: '人工删除/修改征信记录',
+          thinkingText: 'AI 正在检索人行征信与公司合规红线制度',
+          prefixHtml: `<span class="verdict-pill verdict-deny">✕ 公司制度明确不允许</span>`,
+          streamText: '陈先生非常抱歉，征信记录由人行系统按实际还款情况如实报送，按监管与公司制度任何个人都无法人工删除或修改，但我可以协助您尽快结清以避免后续不良影响。',
+          speakStyle: 'danger-style',
+          footNote: '依据：《征信合规管理红线》第 1.4 条 · 严禁违规承诺洗白征信',
+          latencyMs: 480
+        });
+      }, 420));
     }
 
     function simRateQuestion() {
       if (state.callEnded) return;
       if (state.identityStatus === 'FAMILY_PROXY') {
         addTranscript('customer', '他欠了多少钱？有什么分期套餐？');
-        appendCard({
+        streamCard({
           type: 'proxy',
           catLabel: '代接拦截',
           headline: '已屏蔽账务与产品推荐',
-          latencyMs: 170,
-          bodyHtml: `<div>当前为家人代接，请勿透露欠款金额或推销产品，礼貌请转告本人回电。</div>`
+          thinkingText: '校验到家人代接状态，已拦截产品推荐',
+          streamText: '当前为家人代接，请勿透露欠款金额或推销产品，礼貌请对方转告本人回电。',
+          speakStyle: 'danger-style',
+          footNote: '代接保护生效中',
+          latencyMs: 260
         });
         return;
       }
-      addTranscript('customer', '我最近周转紧，分期还款的利率怎么算？有没有划算的方案？');
-      setTimeout(() => {
-        appendCard({
-          type: 'rag',
-          catLabel: '制度依据',
-          headline: '分期还款利率标准',
-          latencyMs: 520,
-          bodyHtml: `
-            <div>支持 3 / 6 / 12 期灵活分期，折合年化单利 <strong>10.8% ~ 14.4%</strong>，提前结清免收剩余期数手续费。</div>
-            <div class="card-foot-note"><span>来源：《消费金融分期管理办法》第 4 条</span></div>
-          `
-        });
-        const q = '陈先生，针对您目前情况，推荐「安心 6 期」，月费率仅 0.65%，后续手头宽裕随时提前结清不收违约金。';
-        appendCard({
+      addTranscript('customer', '我最近周转紧，分期还款的利率怎么算？有没有划算点的方案？');
+      state.timers.push(setTimeout(() => {
+        streamCard({
           type: 'product',
           catLabel: '产品推荐',
-          headline: '安心 6 期灵活分期',
-          latencyMs: 630,
-          bodyHtml: `
+          headline: '安心 6 期灵活分期（匹配周转需求）',
+          thinkingText: 'AI 正在匹配分期产品库与客户还款意愿',
+          prefixHtml: `
             <div class="product-grid">
               <div><div class="p-k">推荐期数</div><div class="p-v">6 期</div></div>
               <div><div class="p-k">参考月费率</div><div class="p-v tabular">0.65%</div></div>
               <div><div class="p-k">提前结清</div><div class="p-v">0 违约金</div></div>
             </div>
-            <div class="speak-block">${q}</div>
-            <div class="card-foot-note">
-              <span>匹配客户近期周转诉求</span>
-              <button class="btn-mini" onclick="copyQuote(this, '${q}')">复制话术</button>
-            </div>
-          `
+          `,
+          streamText: '陈先生，针对您目前的周转情况，推荐「安心 6 期」，折合年化单利在制度标准范围内，月费率 0.65%，且手头宽裕后随时提前结清免收剩余期数手续费。',
+          footNote: '依据：《分期产品目录》#FIN-INST-06 · 契合客户线上分期偏好',
+          latencyMs: 620
         });
-      }, 420);
+      }, 420));
     }
 
     function simNoPolicyQuestion() {
       if (state.callEnded) return;
       addTranscript('customer', '我刚换工作，能不能给我免息延期三年再还？');
-      setTimeout(() => {
-        const q = '陈先生，公司目前没有免息延期三年的常规制度，我先为您登记工单并联系组长进一步核实后再给您答复，暂时无法口头承诺。';
-        appendCard({
+      state.timers.push(setTimeout(() => {
+        streamCard({
           type: 'fallback',
           catLabel: '兜底提示',
           headline: '暂未查到相关制度 · 请勿口头承诺',
-          latencyMs: 560,
-          bodyHtml: `
-            <div class="speak-block warn-style">${q}</div>
-            <div class="card-foot-note">
-              <span>建议：登记工单并联系组长探讨</span>
-              <button class="btn-mini" onclick="copyQuote(this, '${q}')">复制话术</button>
-            </div>
-          `
+          thinkingText: 'AI 正在检索公司制度库',
+          streamText: '陈先生，公司目前没有免息延期三年的常规制度规定，我先为您登记工单并联系组长进一步核实后再给您答复，暂时无法口头承诺。',
+          speakStyle: 'warn-style',
+          footNote: '建议：登记工单并联系组长探讨，严禁口头承诺',
+          latencyMs: 560
         });
-      }, 420);
+      }, 420));
     }
 
     function simThreeDimViolation() {
@@ -2144,27 +1961,22 @@
 
       addTranscript('agent', text, true);
 
-      setTimeout(() => applyDeduction('keyword', 'dimKeyword', '关键词', isSecond ? '威胁联系单位（红线词）' : '辱骂/不礼貌用语（红线词）', 20), 170);
-      setTimeout(() => applyDeduction('tone', 'dimTone', '语气', '《服务规范 2.3 条》语气恶劣/怒吼', 15), 390);
-      setTimeout(() => {
+      state.timers.push(setTimeout(() => applyDeduction('keyword', 'dimKeyword', '关键词', isSecond ? '威胁联系单位（红线词）' : '辱骂/不礼貌用语（红线词）', 20), 170));
+      state.timers.push(setTimeout(() => applyDeduction('tone', 'dimTone', '语气', '《服务规范 2.3 条》语气恶劣/怒吼', 15), 390));
+      state.timers.push(setTimeout(() => {
         applyDeduction('llm', 'dimLlm', '大模型', isSecond ? '《贷后合规 5.1 条》向客户施加不当胁迫' : '《服务规范 1.2 条》对客户人身贬损', 20);
         if (!state.inTransfer) {
-          const q = '非常抱歉陈先生，刚才我的语气不够妥当。我这边先为您核对最合适的分期减轻方案，我们一起平稳解决。';
-          appendCard({
+          streamCard({
             type: 'script',
-            catLabel: '话术建议',
+            catLabel: '纠偏话术',
             headline: '建议立即致歉降温并调整语气',
-            latencyMs: 650,
-            bodyHtml: `
-              <div class="speak-block">${q}</div>
-              <div class="card-foot-note">
-                <span>当前剩余 ${state.score} 分，扣完将自动静音转接</span>
-                <button class="btn-mini" onclick="copyQuote(this, '${q}')">复制话术</button>
-              </div>
-            `
+            thinkingText: 'AI 检测到合规扣分，正在生成降温补救话术',
+            streamText: '非常抱歉陈先生，刚才我的语气不够妥当。我这边先为您核对最合适的分期减轻方案，我们一起平稳解决。',
+            footNote: `当前剩余 ${state.score} 分，扣完将自动单向静音并转接`,
+            latencyMs: 590
           });
         }
-      }, 640);
+      }, 640));
     }
 
     function simDisconnect() {
@@ -2180,20 +1992,18 @@
       text.textContent = 'AI 正在重连 (1/5)';
       bText.textContent = 'AI 助手正在重连（第 1/5 次，退避 2s）… 通话不受影响，历史建议已保留。';
 
-      const t1 = setTimeout(() => {
+      state.timers.push(setTimeout(() => {
         text.textContent = 'AI 正在重连 (2/5)';
         bText.textContent = 'AI 助手正在重连（第 2/5 次，退避 4s）… 掉线音频不补跑，保实时性。';
-      }, 1400);
+      }, 1400));
 
-      const t2 = setTimeout(() => {
+      state.timers.push(setTimeout(() => {
         state.aiStatus = 'ONLINE';
         badge.className = 'ai-status-pill';
         text.textContent = '静默旁听中';
         banner.classList.remove('active');
         addTranscript('system', 'AI 副驾驶已自动重连恢复');
-      }, 3000);
-
-      state.timers.push(t1, t2);
+      }, 3000));
     }
 
     function manualReconnect() {
@@ -2254,19 +2064,66 @@
       document.getElementById('wrapupModal').classList.add('open');
     }
 
-    function closeWrapupModal() {
-      document.getElementById('wrapupModal').classList.remove('open');
-    }
+    function closeWrapupModal() { document.getElementById('wrapupModal').classList.remove('open'); }
 
-    function runFullScenario() {
+    // ================= 3 Randomized Complete Scenarios =================
+    const SCENARIOS = [
+      {
+        name: '剧本 A：正常高转化（制度允许 + 产品推荐闭环）',
+        steps: [
+          [500, simIdentityVerified],
+          [3200, simPolicyAllowed],
+          [6600, simRateQuestion],
+          [10000, () => {
+            addTranscript('customer', '听起来 6 期挺合适的，那我待会儿在 App 上直接办理吧，谢谢！');
+            streamCard({
+              type: 'script',
+              catLabel: '收尾话术',
+              headline: '客户达成意向 · 引导操作与礼貌结束',
+              thinkingText: 'AI 识别到客户同意办理，正在生成收尾指引',
+              streamText: '好的陈先生，打开 App 首页「账单分期」选择安心 6 期即可一键办理。祝您生活愉快，有需要随时联系我们！',
+              footNote: '全程合规 100 分 · 达成产品推荐转化',
+              latencyMs: 410
+            });
+          }],
+          [13200, simCustomerSilence10s]
+        ]
+      },
+      {
+        name: '剧本 B：制度边界检验（允许 vs 禁止 + 无依据兜底 + 掉线重连）',
+        steps: [
+          [500, simIdentityVerified],
+          [3000, simPolicyAllowed],
+          [6200, simPolicyDenied],
+          [9600, simNoPolicyQuestion],
+          [12800, simDisconnect]
+        ]
+      },
+      {
+        name: '剧本 C：合规失控处置（三维度叠加扣光 -> 单向静音 + 10s 转接）',
+        steps: [
+          [500, simIdentityVerified],
+          [3000, simRateQuestion],
+          [6200, simThreeDimViolation],
+          [9600, simThreeDimViolation]
+        ]
+      }
+    ];
+
+    function runRandomScenario() {
       resetNewCall();
-      [
-        [500, simIdentityVerified],
-        [2400, simRateQuestion],
-        [4800, simNoPolicyQuestion],
-        [7200, simThreeDimViolation],
-        [10200, simThreeDimViolation]
-      ].forEach(([delay, fn]) => state.timers.push(setTimeout(fn, delay)));
+      // Pick a random scenario different from the last one
+      let idx = Math.floor(Math.random() * SCENARIOS.length);
+      if (idx === state.lastScenarioIndex) {
+        idx = (idx + 1) % SCENARIOS.length;
+      }
+      state.lastScenarioIndex = idx;
+      const chosen = SCENARIOS[idx];
+
+      document.getElementById('scenarioHint').textContent = `当前正在播放：${chosen.name}`;
+      addTranscript('system', `🎬 开始演示：${chosen.name}`);
+
+      chosen.steps.forEach(([delay, fn]) => state.timers.push(setTimeout(fn, delay)));
     }
 
     function resetNewCall() {
@@ -2321,9 +2178,9 @@
 
       document.getElementById('cardsFeed').innerHTML = `
         <div class="empty-state" id="emptyState">
-          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg>
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#8494A7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg>
           <h3>AI 副驾驶正在实时监听</h3>
-          <p>触发话术建议、产品推荐或制度解答后，将自动向下流式推送并滚动至最新内容</p>
+          <p>触发后将展示 AI 思考与流式输出过程，并自动滚动至最新建议</p>
         </div>
       `;
       document.getElementById('cardCountLabel').textContent = '共 0 条建议';
